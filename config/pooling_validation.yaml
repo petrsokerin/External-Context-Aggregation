@@ -1,0 +1,41 @@
+defaults:
+  - preprocessing: hsbc #default # churn
+  - backbone: coles #ar #
+  - validation: [local_target] # local_target] #global_target] #, event_type ] # Note: NO local_target for Age
+  - logger: tensorboard #wandb
+  - _self_
+
+seed: 1
+backbone_checkpoint: "saved_models/hsbc/coles/coles_hsbc_2.pth"
+max_users_in_train_dataloader: 300
+validate_during_training: True # True for coles
+validate_during_validation: False # True is too long
+context_type:
+    # mean:
+    # max:
+    attention:
+    # attention_hawkes:
+    #     additional_config:
+    #         exp_param: 1.
+    # exp_hawkes: 
+    #     additional_config:
+    #         exp_param: 1.
+    # learnable_attention:
+    # symmetrical_attention:
+    #     additional_config:
+    #         hidden_size: 100
+    # kernel_attention:
+    #     additional_config:
+    #         hidden_sizes: 
+    #             - 100
+    #             - 100
+    # exp_learnable_hawkes:
+    #     additional_config:
+    #         exp_param: 1.
+    #         hidden_sizes: 
+    #             - 100
+    #             - 100
+    # learnable_attention_hawkes:
+    #     additional_config:
+    #         exp_param: 1.
+
