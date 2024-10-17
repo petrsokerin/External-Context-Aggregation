@@ -47,9 +47,11 @@ We compare external aggregation methods of 3 types: Classical methods (Mean, Max
 #### Models with external information
 The Figure below shows the trade-off between global validation (x-axis) and event type prediction (y-axis) results. Thus, the upper and righter the dot is, the better the model it represents. The Figure below presents how existing representation learning approaches (e.g., CoLES) can be improved by using ***external context information*** from all the users in the dataset.
 
-<p align="center">
-  <img src="https://disk.yandex.ru/i/98urN3U5rbInzg" width="750">
-</p>
+<!-- <p align="center">
+  <img src="pictures/COLES_metrics.pdf" width="750">
+</p> -->
+
+![alt text](pictures/COLES_metrics.png)
 
 ## Citation
 If you find this repository useful, please feel free to star it and cite our paper.
