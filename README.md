@@ -21,20 +21,20 @@ To reproduce the experiments from the paper, please build and run the docker con
      ```
 
 ## Usage
-To conduct a full experiment specified in `config/master.yaml`, including model training and validation, run
+To conduct an experiment with only CoLES encoder, including model training and validation, run
 ```console
 foo@bar:~/transactions_gen_models$ python main.py
 ```
 
-Note that you can run the experiment in debug mode (single epoch, single batch, single run, turn off logging) with
+To conduct experients with different external context models, run
 ```console
-foo@bar:~/transactions_gen_models$ FAST_DEV_RUN=1 python main.py
+foo@bar:~/transactions_gen_models$ python validation pooling.py
 ```
 
 ## Configs structure
 We use a hydra-based experiment configuration structure. To assemble the set-up you need, you can easily adjust the `config/master.yaml`.
 * `- preprocessing:` choose the dataset and the preprocessing you need from the `config/preprocessing/` directory. Note that TPP models (COTIC, NHP, and A-NHP) require time normalization and, thus, have their own configs, `tpp_*_nodup.yaml`, while all the other models use configs `*.yaml`.
-* `- backbone:` choose the backbone representation learning model from the `config/backbone/` directory. In the paper, we experiment with the following models: CoLES, AE, AR, MLM, TS2Vec, COTIC, NHP, and A-NHP. However, one could add custom models and the corresponding configuration files to the pipeline.
+* `- backbone:` choose the backbone representation learning model from the `config/backbone/` directory. In the paper, we experiment with only CoLES but you can try also the following models: AE, AR, MLM, TS2Vec, COTIC, NHP, and A-NHP. However, one could add custom models and the corresponding configuration files to the pipeline.
 * `- validation:` specify list of validation procedures for the model. By default, we use `['global_validation', 'event_type']` for the Churn, Default anf HSBC datasets. The parameters of the validation models are specified in the `config/validation/` folder.
 * `- logger:` select wandb, comet, tensorboard, or any other logger you prefer.
 * Set `pretrain: true` if you want to train the representation learning model from scratch, or `pretrain: false` if you would like to load the existing encoder's weights and only validate it.
