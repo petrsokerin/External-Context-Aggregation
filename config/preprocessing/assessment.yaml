@@ -13,6 +13,7 @@ transforms:
     cols_first_item: [global_target]
     return_records: False
 
+name: assessment
 source: data/preprocessed/assessment.parquet
 cache_dir: cache
 val_size: .1
