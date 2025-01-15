@@ -1,6 +1,7 @@
 """Local targets validation script."""
 
 import warnings
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -115,8 +116,13 @@ def local_target_validation(
     metrics = val_trainer.test(valid_model, datamodule)[0]
 
     if not val_trainer.fast_dev_run:
+        folder_path = "saved_models"
+        if not os.path.exists(folder_path):
+            # Create the folder
+            os.makedirs(folder_path)
+
         torch.save(
-            valid_model.state_dict(), f"saved_models/{encoder_name}_{val_name}.pth"
+            valid_model.state_dict(), f"{folder_path}/{encoder_name}_{val_name}.pth"
         )
 
     return metrics

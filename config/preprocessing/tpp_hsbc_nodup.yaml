@@ -30,6 +30,7 @@ transforms:
     cols_numerical: [amount]
     return_records: False
 
+name: hsbc
 source: data/preprocessed/hsbc.parquet
 cache_dir: cache
 val_size: .1

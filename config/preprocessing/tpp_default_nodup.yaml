@@ -30,6 +30,7 @@ transforms:
     cols_numerical: [amount]
     return_records: False
 
+name: default
 source: data/preprocessed/default.parquet
 cache_dir: cache
 val_size: .1
