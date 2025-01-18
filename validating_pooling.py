@@ -64,25 +64,25 @@ def validate_pooling(config_name = "pooling_validation"):
     print("-" * 20 + "data preprocessing" + "-" * 20 )
     logger.info("-" * 20 + "data preprocessing" + "-" * 20 )
     train, val, test = preprocess(cfg_preprop)
-
-    print("-" * 20 + "backbone loading" + "-" * 20)
-    logger.info("-" * 20 + "backbone loading" + "-" * 20)
-    sequence_encoder = instantiate(cfg_encoder, is_reduce_sequence=True)
-    sequence_encoder.load_state_dict(torch.load(backbone_path, map_location='cuda:0'))
-
-    print("-" * 20 + "pooling model initialization" + "-" * 20 )
-    logger.info("-" * 20 + "pooling model initialization" + "-" * 20 )
-
-    pooling_model = PoolingModel(train_data=train,
-                    backbone=sequence_encoder,
-                    backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
-                    max_users_in_train_dataloader=cfg["max_users_in_train_dataloader"],
-                    pooling_type="mean",
-                    min_seq_length=15,
-                    max_seq_length=100,
-                    max_embs_per_user=500)
     
     for pooling_type in cfg["context_type"]:
+
+        print("-" * 20 + "backbone loading" + "-" * 20)
+        logger.info("-" * 20 + "backbone loading" + "-" * 20)
+        sequence_encoder = instantiate(cfg_encoder, is_reduce_sequence=True)
+        sequence_encoder.load_state_dict(torch.load(backbone_path, map_location='cuda:0'))
+
+        print("-" * 20 + "pooling model initialization" + "-" * 20 )
+        logger.info("-" * 20 + "pooling model initialization" + "-" * 20 )
+
+        pooling_model = PoolingModel(train_data=train,
+                        backbone=sequence_encoder,
+                        backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
+                        max_users_in_train_dataloader=cfg["max_users_in_train_dataloader"],
+                        pooling_type="mean",
+                        min_seq_length=15,
+                        max_seq_length=100,
+                        max_embs_per_user=500)
     
         print("-" * 20 + pooling_type.upper() + "-" * 20 )
         logger.info("-" * 20 + pooling_type.upper() + "-" * 20 )
