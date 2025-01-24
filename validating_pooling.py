@@ -98,7 +98,14 @@ def validate_pooling(config_name = "pooling_validation"):
         if pooling_type not in ["mean", "max", "attention", "exp_hawkes", "attention_hawkes"]:
             print("-" * 20 + "Learn pooling" + "-" * 20)
             logger.info("-" * 20 + "Learn pooling" + "-" * 20)
-            module = learn_pooling((train, val, test), pooling_model, learn_config_name=config_name, seed=SEED, validate=cfg["validate_during_training"])
+            module = learn_pooling(
+                (train, val, test), 
+                pooling_model, 
+                learn_config_name=config_name,
+                seed=SEED,
+                validate=cfg["validate_during_training"],
+                freeze_pooling_training=cfg["freeze_pooling_training"]
+            )
             pooling_model = module.encoder
 
         save_dir = os.path.join(cfg['logger']['save_dir'], 'agg')
