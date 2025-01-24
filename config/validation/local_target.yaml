@@ -2,7 +2,9 @@ local_target:
   module:
     _target_: src.local_validation.BinaryLocalVal
     backbone_embd_size: ${backbone.encoder.hidden_size}
-    learning_rate: 0.001
+    learning_rate: 0.0005
+    freeze_backbone: False
+    prefix_name: 'LocalTarget_'
 
   dataset:
     _target_: src.datasets.create_last_token_dataset
@@ -26,6 +28,6 @@ local_target:
   is_reduce_sequence: true
 
   trainer:
-    max_epochs: 5
+    max_epochs: 10
     devices: ${devices}
     accelerator: ${accelerator}

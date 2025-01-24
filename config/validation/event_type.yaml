@@ -4,6 +4,8 @@ event_type:
     backbone_embd_size: ${backbone.encoder.hidden_size}
     num_types: 100
     learning_rate: 0.001
+    freeze_backbone: False
+    prefix_name: 'EventType_' 
 
   dataset:
     _target_: src.datasets.create_last_token_dataset
@@ -27,4 +29,6 @@ event_type:
   is_reduce_sequence: true
 
   trainer:
-    max_epochs: 10
+    max_epochs: 20
+    devices: ${devices}
+    accelerator: ${accelerator}
