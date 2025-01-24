@@ -21,6 +21,7 @@ class BinaryLocalVal(LocalValidationModelBase):
         backbone_embd_size: int,
         freeze_backbone: bool = True,
         learning_rate: float = 1e-3,
+        prefix_name: str = "",
     ) -> None:
         """Initialize EventType model with pretrained backbone model and 1-layer linear prediction head.
 
@@ -35,10 +36,10 @@ class BinaryLocalVal(LocalValidationModelBase):
 
         metrics = MetricCollection(
             {
-                "AUROC": BinaryAUROC(),
-                "PR-AUC": BinaryAveragePrecision(),
-                "Accuracy": BinaryAccuracy(),
-                "F1Score": BinaryF1Score(),
+                prefix_name + "AUROC": BinaryAUROC(),
+                prefix_name + "PR-AUC": BinaryAveragePrecision(),
+                prefix_name + "Accuracy": BinaryAccuracy(),
+                prefix_name + "F1Score": BinaryF1Score(),
             }
         )
 
