@@ -6,6 +6,10 @@ defaults:
   - _self_
 
 seed: 2
+devices: [3]
+accelerator: gpu
+exp_name: 'unfreeze.all'
+freeze_pooling_training: False
 backbone_checkpoint: "saved_models/hsbc/coles/coles_hsbc_2.pth"
 max_users_in_train_dataloader: 300
 validate_during_training: True # True for coles
