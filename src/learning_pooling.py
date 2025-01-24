@@ -30,7 +30,7 @@ from pytorch_lightning.utilities.model_helpers import is_overridden
 import torch.nn as nn
 
 
-def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed = 42, validate=False): 
+def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed = 42, validate=False, freeze_pooling_training=True): 
     # config and seed
     with initialize(config_path="../config", version_base=None):
         cfg = compose(config_name=learn_config_name)
@@ -79,16 +79,17 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
     if pooling_model is not None:
         pooling_model.backbone.is_reduce_sequence = module.encoder.is_reduce_sequence
         module.encoder = pooling_model
+        
+        if freeze_pooling_training:
+            print("Freezing of weights...")
+            # module (freeze)
+            for m in module.encoder.backbone.modules():
+                if isinstance(m, nn.BatchNorm1d):
+                    m.track_running_stats = False
+                    m.eval()
 
-        print("Freezing of weights...")
-        # module (freeze)
-        for m in module.encoder.backbone.modules():
-            if isinstance(m, nn.BatchNorm1d):
-                m.track_running_stats = False
-                m.eval()
-
-        for param in module.encoder.backbone.parameters():
-            param.requires_grad = False
+            for param in module.encoder.backbone.parameters():
+                param.requires_grad = False
 
         for name, param in module.encoder.named_parameters():
             print(name, param.requires_grad)
