@@ -90,6 +90,13 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
 
             for param in module.encoder.backbone.parameters():
                 param.requires_grad = False
+        else:
+            for m in module.encoder.backbone.modules():
+                if isinstance(m, nn.BatchNorm1d):
+                    m.track_running_stats = True
+                    m.train()
+            for param in module.encoder.backbone.parameters():
+                param.requires_grad = True
 
         for name, param in module.encoder.named_parameters():
             print(name, param.requires_grad)

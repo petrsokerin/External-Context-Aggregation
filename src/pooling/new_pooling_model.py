@@ -93,6 +93,9 @@ class PoolingModel(nn.Module):
         if freeze:
             for param in self.backbone.parameters():
                 param.requires_grad = False
+        else:
+            for param in self.backbone.parameters():
+                param.requires_grad = True
 
         self.pooling_type = pooling_type
         self.min_seq_length = min_seq_length

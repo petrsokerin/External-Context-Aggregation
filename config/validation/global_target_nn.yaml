@@ -1,0 +1,31 @@
+global_target_nn:
+  module:
+    _target_: src.local_validation.BinaryLocalVal
+    backbone_embd_size: ${backbone.encoder.hidden_size}
+    learning_rate: 0.001
+    freeze_backbone: False
+    prefix_name: 'GlobalNN_' 
+
+  dataset:
+    _target_: src.datasets.create_global_dataset
+    min_len: 0
+    add_seq_len_limit: False
+    max_seq_len: 200
+    strategy: tail
+    target_seq_col: global_target
+
+  datamodule:
+    _target_: ptls.frames.PtlsDataModule
+    train_batch_size: 512
+    valid_batch_size: 512
+    test_batch_size: 512 
+    train_num_workers: 8
+    valid_num_workers: 8
+    test_num_workers: 8
+
+  is_reduce_sequence: true
+
+  trainer:
+    max_epochs: 10
+    devices: ${devices}
+    accelerator: ${accelerator}

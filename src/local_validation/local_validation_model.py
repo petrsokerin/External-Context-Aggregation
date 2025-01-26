@@ -69,6 +69,9 @@ class LocalValidationModelBase(pl.LightningModule):
         super().train(mode)
         if self.freeze_backbone:
             self.backbone.eval()
+        else:
+            for param in self.backbone.parameters():
+                param.requires_grad = True
 
         return self
 

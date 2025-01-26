@@ -1,5 +1,5 @@
 """Init module, which imports all the dataset creation tools."""
-from .basic_ds import create_basic_dataset
+from .basic_ds import create_basic_dataset, create_global_dataset
 from .coles import CustomColesDataset
 from .last_token_ds import create_last_token_dataset
 from .no_split import NoSplitDataset

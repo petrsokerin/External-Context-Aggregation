@@ -173,10 +173,15 @@ def validate_pooling(config_name = "pooling_validation"):
                     backbone=pooling_model,
                     backbone_embd_size=pooling_model.embedding_size
                 )
-        
-                train_dataset = call(cfg_validation["dataset"], data=train, deterministic=False)
-                val_dataset = call(cfg_validation["dataset"], data=val, deterministic=True)
-                test_dataset = call(cfg_validation["dataset"], data=test, deterministic=True)
+
+                if 'global' not in val_type:
+                    train_dataset = call(cfg_validation["dataset"], data=train, deterministic=False)
+                    val_dataset = call(cfg_validation["dataset"], data=val, deterministic=True)
+                    test_dataset = call(cfg_validation["dataset"], data=test, deterministic=True)
+                else:
+                    train_dataset = call(cfg_validation["dataset"], data=train)
+                    val_dataset = call(cfg_validation["dataset"], data=val)
+                    test_dataset = call(cfg_validation["dataset"], data=test)
         
                 datamodule: PtlsDataModule = instantiate(
                     cfg_validation["datamodule"],
