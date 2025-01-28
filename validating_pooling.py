@@ -101,7 +101,7 @@ def validate_pooling(config_name = "pooling_validation"):
             module = learn_pooling(
                 (train, val, test), 
                 pooling_model, 
-                learn_config_name=config_name,
+                cfg=cfg.copy(),
                 seed=SEED,
                 validate=cfg["validate_during_training"],
                 freeze_pooling_training=cfg["freeze_pooling_training"]
