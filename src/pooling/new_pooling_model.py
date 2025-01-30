@@ -87,13 +87,17 @@ class PoolingModel(nn.Module):
             raise ValueError("Unknown pooling type.")
 
         self.backbone = backbone.to(init_device)
-        self.backbone.eval()
+        self.backbone_embd_size = backbone_embd_size
+        self.freeze = freeze
+        self.init_device = init_device
         self.backbone_embd_size = backbone_embd_size
 
         if freeze:
+            self.backbone.eval()
             for param in self.backbone.parameters():
                 param.requires_grad = False
         else:
+            self.backbone.train()
             for param in self.backbone.parameters():
                 param.requires_grad = True
 
@@ -523,3 +527,16 @@ class PoolingModel(nn.Module):
             )
 
         self.pooling_type = pooling_type
+
+    def update_backbone(self, backbone):
+        self.backbone = backbone.to(self.init_device)
+        self.backbone_embd_size = self.backbone_embd_size
+
+        if self.freeze:
+            self.backbone.eval()
+            for param in self.backbone.parameters():
+                param.requires_grad = False
+        else:
+            self.backbone.train()
+            for param in self.backbone.parameters():
+                param.requires_grad = True
