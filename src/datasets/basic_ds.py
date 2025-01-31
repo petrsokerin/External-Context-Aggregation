@@ -75,19 +75,18 @@ def create_global_dataset(
 ):
     """Initialize dataset, which returns tuple of batch & last element of target_seq_col.
 
-    Optionally, drop last elements of sequence columns to prevent data leak.
-
     Args:
     ----
         data (Any):
             Data, compatible with ptls.datasets
-        deterministic (bool):
-            Whether to sample randomly from the dataset (train behaviour),
-            or to use a deterministic sliding-window strategy (evaluation behaviour).
         min_len (int):
             anything longer than this is filtered out
+        add_seq_len_limit (bool):
+            if true, slice sequences according to max_seq_len and strategy
         max_seq_len (int):
-            size of eval window
+            maximum len of sampled subsequence
+        strategy (str):
+            strategy of slicing sequence, if it is bigger that max_seq_len. Available options are 'tail', 'head' and 'random'.
         target_seq_col (str):
             Name of target sequence column.
     """
