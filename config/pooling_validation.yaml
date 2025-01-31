@@ -1,14 +1,21 @@
+hydra:
+  mode: MULTIRUN #RUN 
+  sweeper:
+    params:
+      ++seed: 1,2,3
+      ++freeze_pooling_training: True,False
+
 defaults:
   - preprocessing: default #default # churn # hsbc
   - backbone: coles #ar #
-  - validation: [event_type] # local_target] #global_target] #, event_type ] # Note: NO local_target for Age
+  - validation: [event_type] # global_target, event_type, local_target # Note: NO local_target for Age
   - logger: tensorboard #wandb
   - _self_
 
-seed: 3
-devices: [3]
+seed: 1
+devices: [1]
 accelerator: gpu
-exp_name: 'event.freeze'
+exp_name: 'default.default.fr=${freeze_pooling_training}'
 freeze_pooling_training: True
 backbone_checkpoint: "checkpoints/default/coles/coles_default_default_${seed}.pth"
 max_users_in_train_dataloader: 300
@@ -39,7 +46,7 @@ context_type:
             hidden_sizes: 
                 - 100
                 - 100
-    learnable_attention_hawkes:
-        additional_config:
-            exp_param: 1.
+    # learnable_attention_hawkes:
+    #     additional_config:
+    #         exp_param: 1.
 
