@@ -1,11 +1,7 @@
 """Main pooling learning script."""
 
-# from pathlib import Path
 from typing import Union
 
-# import numpy as np
-# import pandas as pd
-# import torch
 from torch import nn
 from torch.utils.data import Dataset
 from hydra.utils import instantiate
@@ -14,11 +10,7 @@ from pytorch_lightning import Trainer, seed_everything
 from pytorch_lightning.utilities.model_helpers import is_overridden
 from omegaconf import DictConfig
 
-# from src.local_validation.local_validation_model import LocalValidationModelBase
-# from src.preprocessing import preprocess
-# from src.datasets.coles import CustomColesDataset
 from src.modules.coles import CustomCoLES
-# from src.pooling import PoolingModel
 from src.utils.create_trainer import create_trainer
 from src.modules import Cotic, CustomCoLES, TS2Vec, VanillaAE
 from src.utils.logging_utils import get_logger
