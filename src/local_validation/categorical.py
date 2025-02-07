@@ -25,6 +25,7 @@ class CategoricalLocalVal(LocalValidationModelBase):
         pad_value: int = 0,
         freeze_backbone: bool = True,
         learning_rate: float = 1e-3,
+        prefix_name: str = "",
     ) -> None:
         """Initialize EventType model with pretrained backbone model and 1-layer linear prediction head.
 
@@ -41,22 +42,22 @@ class CategoricalLocalVal(LocalValidationModelBase):
 
         metrics = MetricCollection(
             {
-                "AUROC": MulticlassAUROC(
+                prefix_name + "AUROC": MulticlassAUROC(
                     num_classes=num_types,
                     ignore_index=pad_value,
                     average="weighted",
                 ),
-                "PR-AUC": MulticlassAveragePrecision(
+                prefix_name + "PR-AUC": MulticlassAveragePrecision(
                     num_classes=num_types,
                     ignore_index=pad_value,
                     average="weighted",
                 ),
-                "Accuracy": MulticlassAccuracy(
+                prefix_name + "Accuracy": MulticlassAccuracy(
                     num_classes=num_types,
                     ignore_index=pad_value,
                     average="micro",
                 ),
-                "F1Score": MulticlassF1Score(
+                prefix_name + "F1Score": MulticlassF1Score(
                     num_classes=num_types,
                     ignore_index=pad_value,
                     average="micro",

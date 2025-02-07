@@ -1,44 +1,45 @@
 defaults:
   - preprocessing: churn #default # churn # hsbc
   - backbone: coles #ar #
-  - validation: [global_target, local_target] # local_target] #global_target] #, event_type ] # Note: NO local_target for Age
+  - validation: [global_target, event_type] # local_target] #global_target] #, event_type ] # Note: NO local_target for Age
   - logger: tensorboard #wandb
   - _self_
 
 seed: 1
 devices: [3]
 accelerator: gpu
-exp_name: 'test'
+exp_name: 'unfreeze.all'
+freeze_pooling_training: False
 backbone_checkpoint: "checkpoints/churn/coles/coles_churn_churn_0.pth"
 max_users_in_train_dataloader: 300
 validate_during_training: True # True for coles
 validate_during_validation: False # True is too long
 context_type:
     mean:
-    # max:
+    max:
     attention:
-    # attention_hawkes:
-    #     additional_config:
-    #         exp_param: 1.
-    # exp_hawkes: 
-    #     additional_config:
-    #         exp_param: 1.
-    # learnable_attention:
-    # symmetrical_attention:
-    #     additional_config:
-    #         hidden_size: 100
-    # kernel_attention:
-    #     additional_config:
-    #         hidden_sizes: 
-    #             - 100
-    #             - 100
-    # exp_learnable_hawkes:
-    #     additional_config:
-    #         exp_param: 1.
-    #         hidden_sizes: 
-    #             - 100
-    #             - 100
-    # learnable_attention_hawkes:
-    #     additional_config:
-    #         exp_param: 1.
+    attention_hawkes:
+        additional_config:
+            exp_param: 1.
+    exp_hawkes: 
+        additional_config:
+            exp_param: 1.
+    learnable_attention:
+    symmetrical_attention:
+        additional_config:
+            hidden_size: 100
+    kernel_attention:
+        additional_config:
+            hidden_sizes: 
+                - 100
+                - 100
+    exp_learnable_hawkes:
+        additional_config:
+            exp_param: 1.
+            hidden_sizes: 
+                - 100
+                - 100
+    learnable_attention_hawkes:
+        additional_config:
+            exp_param: 1.
 
