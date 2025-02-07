@@ -4,7 +4,7 @@ event_type:
     backbone_embd_size: ${backbone.encoder.hidden_size}
     num_types: 100
     learning_rate: 0.001
-    freeze_backbone: False
+    freeze_backbone: ${freeze_pooling_training}
     prefix_name: 'EventType_' 
 
   dataset:

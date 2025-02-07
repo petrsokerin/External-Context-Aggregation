@@ -1,60 +1,29 @@
-"""Script mooved from notebooks"""
+"""Script for validation pooling strategies"""
 
-import warnings
-warnings.filterwarnings("ignore")
-
+import logging
 import os
-import sys
-
-dir2 = os.path.abspath('')
-dir1 = os.path.dirname(dir2)
-if not dir1 in sys.path:
-    sys.path.append(dir1)
-
-from pathlib import Path
 
 import numpy as np
-import pandas as pd
-
 import torch
-
-from hydra import initialize, compose
-from hydra.utils import instantiate, call
-
+from pytorch_lightning.loggers import TensorBoardLogger
 from pytorch_lightning import Trainer, seed_everything
+from ptls.frames import PtlsDataModule
+import hydra
+from hydra.utils import instantiate, call
+from omegaconf import DictConfig
 
 from src.local_validation.local_validation_model import LocalValidationModelBase
 from src.preprocessing import preprocess
-
-from ptls.frames import PtlsDataModule
-
-from src.datasets.coles import CustomColesDataset
-from src.modules.coles import CustomCoLES
-
 from src.pooling import PoolingModel
-
-from torch.utils.data import Dataset
-from src.utils.create_trainer import create_trainer
-from typing import Union
-from src.modules import Cotic, CustomCoLES, TS2Vec, VanillaAE
-from pytorch_lightning.utilities.model_helpers import is_overridden
-from pytorch_lightning.loggers import TensorBoardLogger
-import torch.nn as nn
-
 from src import learn_pooling
-
 from src.global_validation.global_validation_pipeline import embed_data, eval_embeddings
-
-
 from src.utils.logging_utils import get_logger
-import logging
+
 logging.basicConfig(level=logging.INFO)
 logger = get_logger(name=__name__)
 
-def validate_pooling(config_name = "pooling_validation"):
-    
-    with initialize(config_path="config", version_base=None):
-        cfg = compose(config_name=config_name)
+@hydra.main(version_base=None, config_path="config", config_name="pooling_validation.yaml")
+def validate_pooling(cfg: DictConfig):
     
     backbone_path = cfg["backbone_checkpoint"] 
     SEED = cfg["seed"]
@@ -64,25 +33,31 @@ def validate_pooling(config_name = "pooling_validation"):
     print("-" * 20 + "data preprocessing" + "-" * 20 )
     logger.info("-" * 20 + "data preprocessing" + "-" * 20 )
     train, val, test = preprocess(cfg_preprop)
+
+
+    print("-" * 20 + "backbone loading" + "-" * 20)
+    logger.info("-" * 20 + "backbone loading" + "-" * 20)
+    sequence_encoder = instantiate(cfg_encoder, is_reduce_sequence=True)
+    sequence_encoder.load_state_dict(torch.load(backbone_path, map_location='cuda:0'))
+
+    print("-" * 20 + "pooling model initialization" + "-" * 20 )
+    logger.info("-" * 20 + "pooling model initialization" + "-" * 20 )
+
+    pooling_model = PoolingModel(train_data=train,
+                    backbone=sequence_encoder,
+                    backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
+                    max_users_in_train_dataloader=cfg["max_users_in_train_dataloader"],
+                    pooling_type="mean",
+                    min_seq_length=15,
+                    max_seq_length=100,
+                    max_embs_per_user=500)
     
     for pooling_type in cfg["context_type"]:
 
-        print("-" * 20 + "backbone loading" + "-" * 20)
-        logger.info("-" * 20 + "backbone loading" + "-" * 20)
         sequence_encoder = instantiate(cfg_encoder, is_reduce_sequence=True)
         sequence_encoder.load_state_dict(torch.load(backbone_path, map_location='cuda:0'))
 
-        print("-" * 20 + "pooling model initialization" + "-" * 20 )
-        logger.info("-" * 20 + "pooling model initialization" + "-" * 20 )
-
-        pooling_model = PoolingModel(train_data=train,
-                        backbone=sequence_encoder,
-                        backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
-                        max_users_in_train_dataloader=cfg["max_users_in_train_dataloader"],
-                        pooling_type="mean",
-                        min_seq_length=15,
-                        max_seq_length=100,
-                        max_embs_per_user=500)
+        pooling_model.update_backbone(sequence_encoder)
     
         print("-" * 20 + pooling_type.upper() + "-" * 20 )
         logger.info("-" * 20 + pooling_type.upper() + "-" * 20 )
@@ -90,7 +65,6 @@ def validate_pooling(config_name = "pooling_validation"):
         print("-" * 20 + "Set pooling type" + "-" * 20)
         logger.info("-" * 20 + "Set pooling type" + "-" * 20)
         print(additional_config, type(additional_config))
-        #logger.info(additional_config, type(additional_config))
         try: 
             pooling_model.set_pooling_type(pooling_type, additional_config=additional_config)
         except Exception as ex: 
@@ -101,7 +75,7 @@ def validate_pooling(config_name = "pooling_validation"):
             module = learn_pooling(
                 (train, val, test), 
                 pooling_model, 
-                learn_config_name=config_name,
+                cfg=cfg.copy(),
                 seed=SEED,
                 validate=cfg["validate_during_training"],
                 freeze_pooling_training=cfg["freeze_pooling_training"]
@@ -173,10 +147,15 @@ def validate_pooling(config_name = "pooling_validation"):
                     backbone=pooling_model,
                     backbone_embd_size=pooling_model.embedding_size
                 )
-        
-                train_dataset = call(cfg_validation["dataset"], data=train, deterministic=False)
-                val_dataset = call(cfg_validation["dataset"], data=val, deterministic=True)
-                test_dataset = call(cfg_validation["dataset"], data=test, deterministic=True)
+
+                if 'global' not in val_type:
+                    train_dataset = call(cfg_validation["dataset"], data=train, deterministic=False)
+                    val_dataset = call(cfg_validation["dataset"], data=val, deterministic=True)
+                    test_dataset = call(cfg_validation["dataset"], data=test, deterministic=True)
+                else:
+                    train_dataset = call(cfg_validation["dataset"], data=train)
+                    val_dataset = call(cfg_validation["dataset"], data=val)
+                    test_dataset = call(cfg_validation["dataset"], data=test)
         
                 datamodule: PtlsDataModule = instantiate(
                     cfg_validation["datamodule"],

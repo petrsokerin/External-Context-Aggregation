@@ -60,6 +60,34 @@ class LastTokenTarget(FeatureDict):
         return x, target
 
 
+class GlobalTarget(FeatureDict):
+    """Dataset transform to set the target as separate fetaure"""
+    def __init__(self, target_seq_col: str):
+        """Initialize internal module state.
+
+        Args:
+        ----
+            target_seq_col (str):
+                the column from which to take the last element when creating the target.
+        """
+        super().__init__()
+        self.target_seq_col = target_seq_col
+
+    def __call__(self, x: dict):
+        """Apply transform.
+
+        Args:
+        ----
+            x (dict): data dict
+
+        Returns:
+        -------
+            tuple: data dict and target.
+        """
+        target = torch.tensor(x[self.target_seq_col])
+        return x, target
+
+
 class TimeDiffTarget(LastTokenTarget):
     """Transform to set the target as the distance in time to the last transaction and drop the last transaction."""
 

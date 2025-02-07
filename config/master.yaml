@@ -1,11 +1,20 @@
+hydra:
+  mode: MULTIRUN #RUN  MULTIRUN
+  sweeper:
+    params:
+      ++seed: 1,2,3
+      ++freeze_pooling_training: True,False
+
+
 defaults:
   - preprocessing: churn #retail #default # churn
   - backbone: coles #ar #
-  - validation: [global_target, event_type] #, local_target] # Note: NO local_target for Age
+  - validation: [event_type] #, local_target] # Note: NO local_target for Age
   - logger: tensorboard
   - _self_
 
 pretrain: true
-seed: 3
-devices: [3]
+freeze_pooling_training: False
+seed: 2
+devices: [1]
 accelerator: gpu

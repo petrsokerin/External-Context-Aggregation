@@ -1,45 +1,37 @@
 """Main pooling learning script."""
 
-from pathlib import Path
-
-import numpy as np
-import pandas as pd
-
-import torch
-
-from hydra import initialize, compose
-from hydra.utils import instantiate, call
-
-from pytorch_lightning import Trainer, seed_everything
-
-from src.local_validation.local_validation_model import LocalValidationModelBase
-from src.preprocessing import preprocess
-
-from ptls.frames import PtlsDataModule
-
-from src.datasets.coles import CustomColesDataset
-from src.modules.coles import CustomCoLES
-
-from src.pooling import PoolingModel
-
-from torch.utils.data import Dataset
-from src.utils.create_trainer import create_trainer
 from typing import Union
-from src.modules import Cotic, CustomCoLES, TS2Vec, VanillaAE
+
+from torch import nn
+from torch.utils.data import Dataset
+from hydra.utils import instantiate
+from ptls.frames import PtlsDataModule
+from pytorch_lightning import Trainer, seed_everything
 from pytorch_lightning.utilities.model_helpers import is_overridden
-import torch.nn as nn
+from omegaconf import DictConfig
+
+from src.modules.coles import CustomCoLES
+from src.utils.create_trainer import create_trainer
+from src.modules import Cotic, CustomCoLES, TS2Vec, VanillaAE
+from src.utils.logging_utils import get_logger
+
+logger = get_logger(name=__name__)
 
 
-def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed = 42, validate=False, freeze_pooling_training=True): 
-    # config and seed
-    with initialize(config_path="../config", version_base=None):
-        cfg = compose(config_name=learn_config_name)
+def learn_pooling(
+    data: tuple[list[dict], list[dict], list[dict]],
+    pooling_model: nn.Module = None, 
+    cfg: DictConfig = "master", 
+    seed: int = 42, 
+    validate: bool = False, 
+    freeze_pooling_training: bool = True
+): 
 
     backbone_cfg=cfg["backbone"]
     seed_everything(seed)
 
     # data
-    print("Data preprocessing...")
+    logger.info("Data preprocessing...")
     train, val, test = data
 
     train_data: Dataset = instantiate(
@@ -61,14 +53,14 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
         test_data=test_data,
     )
 
-    print("Module creating...")
+    logger.info("Module creating...")
     # module (default)
     module_args = {}
     module_args["encoder"] = backbone_cfg["encoder"]
     if pooling_model is not None:
         backbone_cfg["encoder"]["hidden_size"] = pooling_model.embedding_size
     if "decoder" in backbone_cfg:
-        print(backbone_cfg["decoder"])
+        logger.info(backbone_cfg["decoder"])
         module_args["decoder"] = backbone_cfg["decoder"]
 
     module: Union[CustomCoLES, VanillaAE, Cotic, TS2Vec] = instantiate(
@@ -81,7 +73,7 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
         module.encoder = pooling_model
         
         if freeze_pooling_training:
-            print("Freezing of weights...")
+            logger.info("Freezing of weights...")
             # module (freeze)
             for m in module.encoder.backbone.modules():
                 if isinstance(m, nn.BatchNorm1d):
@@ -90,11 +82,19 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
 
             for param in module.encoder.backbone.parameters():
                 param.requires_grad = False
+        else:
+            logger.info("Unfreezing of weights...")
+            for m in module.encoder.backbone.modules():
+                if isinstance(m, nn.BatchNorm1d):
+                    m.track_running_stats = True
+                    m.train()
+            for param in module.encoder.backbone.parameters():
+                param.requires_grad = True
 
         for name, param in module.encoder.named_parameters():
-            print(name, param.requires_grad)
+            logger.info(name, param.requires_grad)
 
-    print("Trainer creating...")
+    logger.info("Trainer creating...")
     # trainer
     trainer = create_trainer(
         logger=cfg["logger"],
@@ -104,7 +104,7 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
         
     )
 
-    print("Training...")
+    logger.info("Training...")
     # training 
     try:
         trainer.fit(module, datamodule)
@@ -112,6 +112,6 @@ def learn_pooling(data, pooling_model = None, learn_config_name = "master", seed
         if is_overridden("test_step", module):
             trainer.test(module, datamodule)
     except Exception as es:
-        print(es)
+        logger.info(es)
 
     return module

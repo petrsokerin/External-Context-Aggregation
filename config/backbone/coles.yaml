@@ -8,11 +8,11 @@ datamodule:
   _target_: ptls.frames.PtlsDataModule
   train_batch_size: 128
   valid_batch_size: 128
-  train_num_workers: 8
-  valid_num_workers: 8
+  train_num_workers: 4
+  valid_num_workers: 4
 
 trainer:
   max_epochs: 60
   log_every_n_steps: 10
   accelerator: gpu
-  devices: 1
+  devices: ${devices}

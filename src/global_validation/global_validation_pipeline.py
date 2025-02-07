@@ -171,7 +171,7 @@ def eval_embeddings(
             "F1Score": F1Score(task="binary"),
         }
 
-    model = instantiate(model_config, metric=lgbm_metric, objective=objective)
+    model = instantiate(model_config) #, metric=lgbm_metric, objective=objective)
 
     model.fit(train_embeds, train_labels)
     y_pred_test = model.predict_proba(test_embeds)
