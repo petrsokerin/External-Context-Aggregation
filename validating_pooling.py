@@ -38,11 +38,13 @@ from src.utils.create_trainer import create_trainer
 from typing import Union
 from src.modules import Cotic, CustomCoLES, TS2Vec, VanillaAE
 from pytorch_lightning.utilities.model_helpers import is_overridden
+from pytorch_lightning.loggers import TensorBoardLogger
 import torch.nn as nn
 
 from src import learn_pooling
 
 from src.global_validation.global_validation_pipeline import embed_data, eval_embeddings
+
 
 from src.utils.logging_utils import get_logger
 import logging
@@ -70,6 +72,7 @@ def validate_pooling(config_name = "pooling_validation"):
 
     print("-" * 20 + "pooling model initialization" + "-" * 20 )
     logger.info("-" * 20 + "pooling model initialization" + "-" * 20 )
+
     pooling_model = PoolingModel(train_data=train,
                     backbone=sequence_encoder,
                     backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
@@ -80,6 +83,7 @@ def validate_pooling(config_name = "pooling_validation"):
                     max_embs_per_user=500)
     
     for pooling_type in cfg["context_type"]:
+    
         print("-" * 20 + pooling_type.upper() + "-" * 20 )
         logger.info("-" * 20 + pooling_type.upper() + "-" * 20 )
         additional_config = dict(cfg["context_type"][pooling_type]["additional_config"]) if cfg["context_type"][pooling_type] else None
@@ -97,6 +101,16 @@ def validate_pooling(config_name = "pooling_validation"):
             module = learn_pooling((train, val, test), pooling_model, learn_config_name=config_name, seed=SEED, validate=cfg["validate_during_training"])
             pooling_model = module.encoder
 
+        save_dir = os.path.join(cfg['logger']['save_dir'], 'agg')
+        print("SAVE DIR", save_dir)
+        save_name = "_".join([str(x) for x in[
+            cfg['logger']['name'], 
+            cfg['exp_name'], 
+            cfg['max_users_in_train_dataloader'], 
+            cfg['seed'], 
+            pooling_type
+        ]])
+        metric_logger = TensorBoardLogger(save_dir, name=save_name)
         
         pooling_model.backbone.is_reduce_sequence = True
         print("-" * 20 + "Validation" + "-" * 20)
@@ -138,12 +152,13 @@ def validate_pooling(config_name = "pooling_validation"):
                     targets_test,
                     cfg_validation["model"],
                 )
-        
-                print(metrics)
+
+                metrics = {"GLOBAL_" + key: val for key, val in metrics.items()}
+                metric_logger.log_metrics(metrics)
                 logger.info(metrics)
         
             else:
-                val_trainer = Trainer(**cfg_validation["trainer"])#,
+                val_trainer = Trainer(**cfg_validation["trainer"], logger=metric_logger)
                                         #accelerator="gpu")
                 
                 valid_model: LocalValidationModelBase = instantiate(

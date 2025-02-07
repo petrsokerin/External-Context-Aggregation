@@ -26,4 +26,6 @@ local_target:
   is_reduce_sequence: true
 
   trainer:
-    max_epochs: 10
+    max_epochs: 5
+    devices: ${devices}
+    accelerator: ${accelerator}
