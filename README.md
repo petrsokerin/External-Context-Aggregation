@@ -44,6 +44,8 @@ We use a hydra-based experiment configuration structure. To assemble the set-up 
 * `- logger:` select wandb, comet, tensorboard, or any other logger you prefer.
 * Set `pretrain: true` if you want to train the representation learning model from scratch, or `pretrain: false` if you would like to load the existing encoder's weights and only validate it.
 * Select `seed`.
+* Set `freeze_pooling_training: true` if you want train head over
+freezed backbone with pooling on the next event prediction task
 
 ## Models with external context
 In the paper, we propose a representation learning model for transactions that accounts for the external context information of other users. It uses the pretrained CoLES model as a backbone. Please look to the `validation pooling.py` file to reproduce the experiments with these models. The `config/pooling_validation.yaml` files specify the corresponding configuration files.
@@ -58,7 +60,7 @@ The Figure below shows the trade-off between global validation (x-axis) and even
   <img src="pictures/COLES_metrics.pdf" width="750">
 </p> -->
 
-![alt text](pictures/COLES_metrics.png)
+![alt text](pictures/star_plot1.png)
 
 ## Citation
 If you find this repository useful, please feel free to star it and cite our paper.
