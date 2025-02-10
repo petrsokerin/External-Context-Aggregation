@@ -54,7 +54,7 @@ In the paper, we propose a representation learning model for transactions that a
 We compare external aggregation methods of 3 types: Classical methods (Mean, Max), attention-based methods (Attention, Learnable attention, Symmetrical attention, Kernel attention), and Hawkes process based methods (Exp Hawkes, Exp learnable Hawkes, Attention Hawkes). The approaches are validated in terms of their embeddings' global and local properties. See the paper for details on validation procedures and their motivation. The key findings are highlighted here.
 
 #### Models with external information
-The Figure below shows the trade-off between global validation (x-axis) and event type prediction (y-axis) results. Thus, the upper and righter the dot is, the better the model it represents. The Figure below presents how existing representation learning approaches (e.g., CoLES) can be improved by using ***external context information*** from all the users in the dataset.
+The Figure below shows quality of the models regarding their global and local properties on the \textit{Churn} dataset (left), \textit{Default} dataset (central), and \textit{HSBC} dataset (right). The x-axis at each graph corresponds to global validation ROC-AUC, while the y-axis shows the event type target - next MCC prediction ROC-AUC. Thus, the upper and righter the dot is, the better the model it represents. A dot in the plot is mean, and lines are std for experiments with 3 seeds..
 
 <!-- <p align="center">
   <img src="pictures/COLES_metrics.pdf" width="750">
