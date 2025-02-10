@@ -1,9 +1,14 @@
-# Universal representations for financial transactional data: embracing local, global, and external contexts
+# Looking around you: external information enhance representations for event sequences
 
 ## Abstract
-Many representation learning models exist in different domains: store purchases, clients' transactions, and general people's behaviour.  However, such models for sequential data usually process a single sequence, ignoring context from other relevant ones, especially in domains with rapidly changing external environments like finance.  While simple aggregation techniques, like pooling, can integrate this information, they often fail to capture nuanced relationships.
+Many representation learning models exist in different domains: store purchases, client transactions, and general people's behaviour. 
+However, such models for sequential data usually process a single sequence, ignoring context from other relevant ones, even in domains with rapidly changing external environments like finance or misguiding the prediction if no recent events happened to a user. 
 
-We consider diverse methods of including external information to describe each sequence's current state more extensively.  Adopting an attention-based aggregation leads to improved representations with the flow of a considered sequence. Experimental evidence on downstream tasks for three datasets demonstrates the superiority of the proposed aggregation.
+We are the first to propose a method to add external information from other user representations by aggregating it to improve the quality of a specific user representation.
+Our study considers diverse aggregation approaches, ranging from simple pooling techniques to trainable attention-based approaches, especially Kernel attention aggregation, that can highlight more intricate connections between users.
+The experiments examine the performance on downstream tasks for three datasets. 
+In the case of a frozen encoder model, attention-based aggregation significantly improves the quality of a model, while simpler pooling also improves the model that ignores external context. 
+Additional, the paper proposes an efficient procedure for fine-tuning an encoder to increase quality of aggregation. For it, attention-based aggregation provides an even better model; this time, pooling performs only slightly worse. 
 
 ## Data
 Open transactional datasets are available [online](https://disk.yandex.ru/d/--KIPMEJ-cB4MA). Folder `raw/` contains the datasets in their initial formats, and the final .parquet files we use are stored in the `preprocessed/` folder. To reproduce the experiments, download the `preprocessed/` folder and put it into the `data/` directory.
