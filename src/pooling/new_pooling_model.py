@@ -11,6 +11,9 @@ from ptls.data_load.utils import collate_feature_dict
 from torch import nn
 from tqdm import tqdm
 
+from sklearn.preprocessing import Normalizer
+from sklearn.cluster import KMeans
+
 class SimpleNN(nn.Module):
     """Fully-connected neural network model with ReLU activations"""
     def __init__(self,
@@ -52,6 +55,7 @@ class PoolingModel(nn.Module):
         backbone: nn.Module,
         backbone_embd_size: int,
         pooling_type: str = "mean",
+        aggregation_type: str = "closest_time",
         max_users_in_train_dataloader: int = 3000,
         min_seq_length: int = 15,
         max_seq_length: int = 1000,
@@ -80,12 +84,6 @@ class PoolingModel(nn.Module):
             freeze (bool): Flag
         """
         super().__init__()
-        if pooling_type not in ["mean", "max", "attention", "learnable_attention", 
-                                "symmetrical_attention", "kernel_attention", "exp_hawkes",
-                                "learnable_hawkes", "exp_learnable_hawkes", "attention_hawkes",
-                               "learnable_attention_hawkes"]:
-            raise ValueError("Unknown pooling type.")
-
         self.backbone = backbone.to(init_device)
         self.backbone_embd_size = backbone_embd_size
         self.freeze = freeze
@@ -101,55 +99,15 @@ class PoolingModel(nn.Module):
             for param in self.backbone.parameters():
                 param.requires_grad = True
 
-        self.pooling_type = pooling_type
         self.min_seq_length = min_seq_length
         self.max_seq_length = max_seq_length
         self.max_embs_per_user = max_embs_per_user
 
+        self.set_pooling_type(pooling_type, additional_config)
         self.embegings_dataset = self.make_pooled_embegings_dataset(
             train_data, max_users_in_train_dataloader, init_device
         )
-
-        if pooling_type == "learnable_attention":
-            self.learnable_attention_matrix = nn.Linear(
-                self.backbone_embd_size, self.backbone_embd_size
-            )
-        elif pooling_type == "symmetrical_attention":
-            self.learnable_attention_matrix = nn.Linear(
-                self.backbone_embd_size, additional_config["hidden_size"]
-            )
-        elif pooling_type == "kernel_attention":
-            self.attention_kernel = SimpleNN(
-                input_size=self.backbone_embd_size,
-                hidden_sizes=additional_config["hidden_sizes"]
-            )
-        elif pooling_type == "exp_hawkes":
-            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
-        elif pooling_type == "attention_hawkes":
-            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
-        elif pooling_type == "learnable_hawkes":
-            self.hawkes_nn = SimpleNN(
-                input_size=self.backbone_embd_size * 2,
-                hidden_sizes=additional_config["hawkes_nn"]["hidden_sizes"],
-                output_size=self.backbone_embd_size
-            )
-            self.hawkes_time_nn = SimpleNN(
-                input_size=1,
-                hidden_sizes=additional_config["hawkes_time_nn"]["hidden_sizes"],
-                output_size=1
-            )
-        elif pooling_type == "exp_learnable_hawkes":
-            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
-            self.hawkes_nn = SimpleNN(
-                input_size=self.backbone_embd_size * 2,
-                hidden_sizes=additional_config["hidden_sizes"],
-                output_size=self.backbone_embd_size
-            )
-        elif pooling_type == "learnable_attention_hawkes":
-            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
-            self.learnable_attention_matrix = nn.Linear(
-                self.backbone_embd_size, self.backbone_embd_size
-            )
+        self.set_aggregation_type(aggregation_type, additional_config)
             
     def prepare_data_for_one_user(self, x, device):
         """Prepare one user's embedings and last times for this embedings.
@@ -395,8 +353,31 @@ class PoolingModel(nn.Module):
             times = np.stack(times)
 
             if len(vectors) >= self.max_embs_per_user:
-                indexes = np.argsort(times)[-self.max_embs_per_user:]
-                # indexes = np.random.choice(np.arange(len(vectors)), self.max_embs_per_user, replace=False)
+                if self.aggregation_type == "closest_time":
+                    indexes = np.argsort(times)[-self.max_embs_per_user:]
+
+                elif self.aggregation_type == 'random':
+                    indexes = np.random.choice(np.arange(len(vectors)), self.max_embs_per_user, replace=False)
+
+                elif self.aggregation_type == 'closest_emb':
+                    user_emb_np = user_emb.detach().cpu().numpy()
+                    indexes = np.argsort(np.dot(vectors, user_emb_np))[-self.max_embs_per_user:]
+                
+                elif self.aggregation_type == 'farthest_emb':
+                    user_emb_np = user_emb.detach().cpu().numpy()
+                    indexes = np.argsort(np.dot(vectors, user_emb_np))[:self.max_embs_per_user]
+                
+                elif self.aggregation_type in ['closest_cluster', 'farthest_cluster']:
+                    user_emb_np = user_emb.detach().cpu().numpy()
+                    cluster_model = self.cluster_dataset['cluster_models'][closest_time]
+                    normalizer = self.cluster_dataset['normalizers'][closest_time]
+                    cluster_labels = self.cluster_dataset['cluster_labels'][closest_time]
+                    cluster_ind = np.linalg.norm(cluster_model.cluster_centers_ - normalizer.transform([user_emb_np])[0], axis=1).argsort()
+                    if self.aggregation_type == 'closest_cluster':
+                        indexes = np.where(cluster_labels == cluster_ind[0])[0]
+                    elif self.aggregation_type == 'farthest_cluster':
+                        indexes = np.where(cluster_labels == cluster_ind[-1])[0]
+
                 vectors = vectors[indexes]
                 times = times[indexes]
 
@@ -478,7 +459,7 @@ class PoolingModel(nn.Module):
                                 "learnable_hawkes", "exp_learnable_hawkes", "attention_hawkes",
                                 "learnable_attention_hawkes"]:
             raise ValueError("Unknown pooling type.")
-        if pooling_type == self.pooling_type :
+        if hasattr(self, 'pooling_type') and pooling_type == self.pooling_type :
             raise ValueError("Current pooling type is equal to the new pooling type.")
     
         if pooling_type == "learnable_attention":
@@ -527,6 +508,40 @@ class PoolingModel(nn.Module):
             )
 
         self.pooling_type = pooling_type
+
+    def set_aggregation_type(self, aggregation_type: str, additional_config: dict = None) -> None:
+        """Change aggregation type of the model."""
+        if aggregation_type not in ["closest_time", "closest_emb", "farthest_emb", "closest_cluster",
+                                    "farthest_claster", "random"]:
+            raise ValueError("Unknown aggregation type.")
+
+        if hasattr(self, 'aggregation_type') and aggregation_type == self.aggregation_type :
+            raise ValueError("Current pooling type is equal to the new pooling type.")
+        
+        if aggregation_type in ["closest_cluster", "farthest_claster"]:
+            self.cluster_dataset = dict(
+                normalizers = {},
+                cluster_models = {},
+                cluster_labels = {},
+            )
+
+            for time_key in tqdm(self.times):
+                embs = self.embegings_dataset[time_key]['embs']
+                if embs.shape[0] < self.max_embs_per_user:
+                    continue
+                
+                
+                normalizer = Normalizer()
+                normalizer.fit(embs)
+                self.cluster_dataset['normalizers'][time_key] = normalizer
+
+                cluster_model = KMeans(n_clusters=5, n_init='auto')
+                cluster_model.fit(normalizer.transform(embs))
+                self.cluster_dataset['cluster_models'][time_key] = cluster_model
+                labels = cluster_model.predict(normalizer.transform(embs))
+                self.cluster_dataset['cluster_labels'][time_key] = labels
+
+        self.aggregation_type = aggregation_type
 
     def update_backbone(self, backbone):
         self.backbone = backbone.to(self.init_device)
