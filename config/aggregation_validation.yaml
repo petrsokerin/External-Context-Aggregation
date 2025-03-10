@@ -1,0 +1,32 @@
+hydra:
+  mode: RUN #RUN  MULTIRUN
+  sweeper:
+    params:
+      ++seed: 1,2,3
+      ++freeze_pooling_training: True,False
+
+defaults:
+  - preprocessing: churn #default # churn # hsbc
+  - backbone: coles #ar #
+  - validation: [global_target, event_type] # global_target, event_type, local_target # Note: NO local_target for Age
+  - logger: tensorboard #wandb
+  - _self_
+
+seed: 3
+devices: [3]
+accelerator: gpu
+exp_name: 'churn.def.aggregation'
+freeze_pooling_training: False
+backbone_checkpoint: "checkpoints/churn/coles/coles_churn_${seed}.pth"
+max_users_in_train_dataloader: 1000
+validate_during_training: True # True for coles
+validate_during_validation: False # True is too long
+context_type:
+    mean:
+context_aggregation:
+    # random:
+    # closest_emb:
+    # farthest_emb:
+    # closest_time:
+    closest_cluster:
+    farthest_cluster:
