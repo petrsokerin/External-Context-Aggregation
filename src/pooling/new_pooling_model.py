@@ -374,7 +374,7 @@ class PoolingModel(nn.Module):
                     cluster_labels = self.cluster_dataset['cluster_labels'][closest_time]
                     cluster_ind = np.linalg.norm(cluster_model.cluster_centers_ - normalizer.transform([user_emb_np])[0], axis=1).argsort()
                     if self.aggregation_type == 'closest_cluster':
-                        indexes = np.where(cluster_labels == cluster_ind[0])[0]
+                        indexes = np.where(cluster_labels == cluster_ind[0])[0] # take all cluster #TODO maybe use max_embs_per_user
                     elif self.aggregation_type == 'farthest_cluster':
                         indexes = np.where(cluster_labels == cluster_ind[-1])[0]
 
@@ -519,6 +519,7 @@ class PoolingModel(nn.Module):
             raise ValueError("Current pooling type is equal to the new pooling type.")
         
         if aggregation_type in ["closest_cluster", "farthest_claster"]:
+            n_clusters = additional_config.get('n_clusters', 15)
             self.cluster_dataset = dict(
                 normalizers = {},
                 cluster_models = {},
@@ -527,7 +528,7 @@ class PoolingModel(nn.Module):
 
             for time_key in tqdm(self.times):
                 embs = self.embegings_dataset[time_key]['embs']
-                if embs.shape[0] < self.max_embs_per_user:
+                if embs.shape[0] < self.max_embs_per_user or embs.shape[0] < n_clusters:
                     continue
                 
                 
@@ -535,7 +536,7 @@ class PoolingModel(nn.Module):
                 normalizer.fit(embs)
                 self.cluster_dataset['normalizers'][time_key] = normalizer
 
-                cluster_model = KMeans(n_clusters=5, n_init='auto')
+                cluster_model = KMeans(n_clusters=n_clusters, n_init='auto')
                 cluster_model.fit(normalizer.transform(embs))
                 self.cluster_dataset['cluster_models'][time_key] = cluster_model
                 labels = cluster_model.predict(normalizer.transform(embs))
