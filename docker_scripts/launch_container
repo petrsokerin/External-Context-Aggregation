@@ -8,8 +8,7 @@ docker run \
 	--cpus=16 \
 	--user ${DOCKER_USER_ID}:${DOCKER_GROUP_ID} \
 	--name ${CONTAINER_NAME} \
-	--rm -it --init \
+	-it --init \
 	--gpus all \
-	-v /home/${USER}/${SRC}:/app \
-	--gpus all \
+	-v ${SRC}:/app \
 	${DOCKER_NAME} bash
