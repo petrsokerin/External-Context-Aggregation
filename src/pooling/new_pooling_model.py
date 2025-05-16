@@ -88,7 +88,6 @@ class PoolingModel(nn.Module):
         self.backbone_embd_size = backbone_embd_size
         self.freeze = freeze
         self.init_device = init_device
-        self.backbone_embd_size = backbone_embd_size
 
         if freeze:
             self.backbone.eval()
