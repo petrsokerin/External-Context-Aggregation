@@ -27,6 +27,7 @@ def validate_pooling(cfg: DictConfig):
     
     backbone_path = cfg["backbone_checkpoint"] 
     SEED = cfg["seed"]
+    seed_everything(SEED)
     cfg_preprop = cfg["preprocessing"]
     cfg_encoder = cfg["backbone"]["encoder"]
 
@@ -80,7 +81,7 @@ def validate_pooling(cfg: DictConfig):
                 validate=cfg["validate_during_training"],
                 freeze_pooling_training=cfg["freeze_pooling_training"]
             )
-            pooling_model = module.encoder
+            pooling_model = module._seq_encoder
 
         save_dir = os.path.join(cfg['logger']['save_dir'], 'agg')
         print("SAVE DIR", save_dir)
@@ -96,7 +97,7 @@ def validate_pooling(cfg: DictConfig):
         pooling_model.backbone.is_reduce_sequence = True
         print("-" * 20 + "Validation" + "-" * 20)
         logger.info("-" * 20 + "Validation" + "-" * 20)
-        seed_everything(SEED)
+        
         
         for val_type in cfg["validation"]:
         
