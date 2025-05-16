@@ -69,29 +69,29 @@ def learn_pooling(
 
     # module (change)
     if pooling_model is not None:
-        pooling_model.backbone.is_reduce_sequence = module.encoder.is_reduce_sequence
-        module.encoder = pooling_model
+        pooling_model.backbone.is_reduce_sequence = module._seq_encoder.is_reduce_sequence
+        module._seq_encoder = pooling_model
         
         if freeze_pooling_training:
             logger.info("Freezing of weights...")
             # module (freeze)
-            for m in module.encoder.backbone.modules():
+            for m in module._seq_encoder.backbone.modules():
                 if isinstance(m, nn.BatchNorm1d):
                     m.track_running_stats = False
                     m.eval()
 
-            for param in module.encoder.backbone.parameters():
+            for param in module._seq_encoder.backbone.parameters():
                 param.requires_grad = False
         else:
             logger.info("Unfreezing of weights...")
-            for m in module.encoder.backbone.modules():
+            for m in module._seq_encoder.backbone.modules():
                 if isinstance(m, nn.BatchNorm1d):
                     m.track_running_stats = True
                     m.train()
-            for param in module.encoder.backbone.parameters():
+            for param in module._seq_encoder.backbone.parameters():
                 param.requires_grad = True
 
-        for name, param in module.encoder.named_parameters():
+        for name, param in module._seq_encoder.named_parameters():
             logger.info(name, param.requires_grad)
 
     logger.info("Trainer creating...")
