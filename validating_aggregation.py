@@ -24,8 +24,7 @@ logger = get_logger(name=__name__)
 
 @hydra.main(version_base=None, config_path="config", config_name="aggregation_validation.yaml")
 def validate_aggregation(cfg: DictConfig):
-
-    DEVICE = 'cuda:3'
+    DEVICE = 'cuda:2'
 
     backbone_path = cfg["backbone_checkpoint"] 
     SEED = cfg["seed"]
@@ -41,22 +40,25 @@ def validate_aggregation(cfg: DictConfig):
     logger.info("-" * 20 + "backbone loading" + "-" * 20)
     sequence_encoder = instantiate(cfg_encoder, is_reduce_sequence=True)
     sequence_encoder.load_state_dict(torch.load(backbone_path, map_location=DEVICE))
-
-    print("-" * 20 + "pooling model initialization" + "-" * 20 )
-    logger.info("-" * 20 + "pooling model initialization" + "-" * 20 )
-
-    pooling_model = PoolingModel(train_data=train,
-                    backbone=sequence_encoder,
-                    backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
-                    max_users_in_train_dataloader=cfg["max_users_in_train_dataloader"],
-                    pooling_type="mean",
-                    aggregation_type='random',
-                    min_seq_length=15,
-                    max_seq_length=100,
-                    max_embs_per_user=500)
     
-    for aggregation_type in cfg["context_aggregation"]:
+    aggregation_type = cfg['context_aggregation']
 
+    if aggregation_type in ["closest_cluster", "farthest_claster"]:
+        additional_config_iter = [{'n_clusters': v} for v in cfg["n_clusters"]]
+    else:
+        additional_config_iter = [{}]
+    for additional_config in additional_config_iter:
+        pooling_model = PoolingModel(train_data=train,
+                        backbone=sequence_encoder,
+                        backbone_embd_size=sequence_encoder.seq_encoder.hidden_size,
+                        max_users_in_train_dataloader=cfg["max_users_in_train_dataloader"],
+                        pooling_type=cfg['context_type'],
+                        aggregation_type=aggregation_type,
+                        min_seq_length=15,
+                        max_seq_length=100,
+                        max_embs_per_user=cfg["max_embs_per_user"],
+                        additional_config=additional_config)
+        
         sequence_encoder = instantiate(cfg_encoder, is_reduce_sequence=True)
         sequence_encoder.load_state_dict(torch.load(backbone_path, map_location=DEVICE))
 
@@ -64,26 +66,26 @@ def validate_aggregation(cfg: DictConfig):
     
         print("-" * 20 + aggregation_type.upper() + "-" * 20 )
         logger.info("-" * 20 + aggregation_type.upper() + "-" * 20 )
-        additional_config = dict(cfg["context_aggregation"][aggregation_type]["additional_config"]) if cfg["context_aggregation"][aggregation_type] else None
+        # additional_config = dict(cfg["context_aggregation"][aggregation_type]["additional_config"]) if cfg["context_aggregation"][aggregation_type] else None
         print("-" * 20 + "Set aggregation type" + "-" * 20)
         logger.info("-" * 20 + "Set aggregation type" + "-" * 20)
         print(additional_config, type(additional_config))
-        try: 
-            pooling_model.set_aggregation_type(aggregation_type, additional_config=additional_config)
-        except Exception as ex: 
-            print(ex)
+        # try: 
+        #     pooling_model.set_aggregation_type(aggregation_type, additional_config=additional_config)
+        # except Exception as ex: 
+        #     print(ex)
         
-        save_dir = os.path.join(cfg['logger']['save_dir'], 'agg')
+        save_dir = os.path.join(cfg['logger']['save_dir'], 'agg_v2')
         print("SAVE DIR", save_dir)
-        save_name = "_".join([str(x) for x in[
+        save_name = "_".join([str(x) for x in [
             cfg['logger']['name'], 
             cfg['exp_name'], 
-            cfg['max_users_in_train_dataloader'], 
+            cfg['max_users_in_train_dataloader'],
+            cfg["max_embs_per_user"], 
             cfg['seed'], 
-            aggregation_type
+            aggregation_type + str(additional_config.get('n_clusters', ''))
         ]])
         metric_logger = TensorBoardLogger(save_dir, name=save_name)
-        
         pooling_model.backbone.is_reduce_sequence = True
         print("-" * 20 + "Validation" + "-" * 20)
         logger.info("-" * 20 + "Validation" + "-" * 20)

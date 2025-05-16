@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y \
 
 # Create a working directory
 RUN mkdir /app
+COPY environment.yml /app/environment.yml
 WORKDIR /app
 
 ARG DOCKER_NAME
@@ -51,7 +52,6 @@ RUN mkdir $HOME/.cache $HOME/.config \
 # Set up the Conda environment
 ENV CONDA_AUTO_UPDATE_CONDA=false \
     PATH=$HOME/miniconda/bin:$PATH
-COPY environment.yml /app/environment.yml
 RUN curl -sLo ~/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-py39_23.5.2-0-Linux-x86_64.sh \
  && chmod +x ~/miniconda.sh \
  && ~/miniconda.sh -b -p ~/miniconda \
