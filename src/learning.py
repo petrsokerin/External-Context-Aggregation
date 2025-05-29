@@ -22,6 +22,7 @@ def learn(
     backbone_cfg: DictConfig,
     logger_cfg: DictConfig,
     encoder_save_name: str,
+    metric_logger=None,
 ) -> None:
     """Full pipeline for model fitting.
 
@@ -80,6 +81,7 @@ def learn(
     trainer = create_trainer(
         logger=logger_cfg,
         metric_name=module.metric_name,
+        logger_instance=metric_logger,
         **backbone_cfg["trainer"],
     )
 
