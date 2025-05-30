@@ -14,7 +14,7 @@ transforms:
     return_records: False
 
 name: retail
-source: data/preprocessed/retail.parquet
+source: data/preprocessed/retail_v2.parquet
 cache_dir: cache
 val_size: .1
 test_size: .1
