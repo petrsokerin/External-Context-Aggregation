@@ -33,7 +33,7 @@ foo@bar:~/transactions_gen_models$ python main.py
 
 To conduct experients with different external context models, run
 ```console
-foo@bar:~/transactions_gen_models$ python validation pooling.py
+foo@bar:~/transactions_gen_models$ python validating_pooling.py
 ```
 
 ## Configs structure
