@@ -84,6 +84,13 @@ class PoolingModel(nn.Module):
             freeze (bool): Flag
         """
         super().__init__()
+        
+        if pooling_type not in ["mean", "max", "attention", "learnable_attention", 
+                                "symmetrical_attention", "kernel_attention", "transformer_attention", "exp_hawkes",
+                                "learnable_hawkes", "exp_learnable_hawkes", "attention_hawkes",
+                               "learnable_attention_hawkes"]:
+            raise ValueError("Unknown pooling type.")
+
         self.backbone = backbone.to(init_device)
         self.backbone_embd_size = backbone_embd_size
         self.freeze = freeze
@@ -106,7 +113,59 @@ class PoolingModel(nn.Module):
         self.embegings_dataset = self.make_pooled_embegings_dataset(
             train_data, max_users_in_train_dataloader, init_device
         )
-        self.set_aggregation_type(aggregation_type, additional_config)
+
+        if pooling_type == "learnable_attention":
+            self.learnable_attention_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
+        elif pooling_type == "symmetrical_attention":
+            self.learnable_attention_matrix = nn.Linear(
+                self.backbone_embd_size, additional_config["hidden_size"]
+            )
+        elif pooling_type == "kernel_attention":
+            self.attention_kernel = SimpleNN(
+                input_size=self.backbone_embd_size,
+                hidden_sizes=additional_config["hidden_sizes"]
+            )
+        elif pooling_type == "transformer_attention":
+            self.Q_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
+            self.K_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
+            self.V_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
+
+
+        elif pooling_type == "exp_hawkes":
+            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
+        elif pooling_type == "attention_hawkes":
+            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
+        elif pooling_type == "learnable_hawkes":
+            self.hawkes_nn = SimpleNN(
+                input_size=self.backbone_embd_size * 2,
+                hidden_sizes=additional_config["hawkes_nn"]["hidden_sizes"],
+                output_size=self.backbone_embd_size
+            )
+            self.hawkes_time_nn = SimpleNN(
+                input_size=1,
+                hidden_sizes=additional_config["hawkes_time_nn"]["hidden_sizes"],
+                output_size=1
+            )
+        elif pooling_type == "exp_learnable_hawkes":
+            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
+            self.hawkes_nn = SimpleNN(
+                input_size=self.backbone_embd_size * 2,
+                hidden_sizes=additional_config["hidden_sizes"],
+                output_size=self.backbone_embd_size
+            )
+        elif pooling_type == "learnable_attention_hawkes":
+            self.exp_param = additional_config["exp_param"] if (additional_config and "exp_param" in additional_config) else 1.
+            self.learnable_attention_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
             
     def prepare_data_for_one_user(self, x, device):
         """Prepare one user's embedings and last times for this embedings.
@@ -404,6 +463,12 @@ class PoolingModel(nn.Module):
                         raise ValueError("Attention kernel wasn't initialized!")
                     vectors_prep = self.attention_kernel(vectors)
                     user_emb = self.attention_kernel(user_emb)
+                elif self.pooling_type == "transformer_attention":
+                    if not self.Q_matrix or not self.K_matrix or not self.V_matrix:
+                        raise ValueError("Transformer matrixes weren't initialized!")
+                    vectors_prep = self.K_matrix(vectors)
+                    user_emb = self.Q_matrix(user_emb)
+                    vectors = self.V_matrix(vectors)
                 else: vectors_prep = vectors
                 dot_prod = vectors_prep @ user_emb.unsqueeze(0).transpose(1, 0)
                 softmax_dot_prod = nn.functional.softmax(dot_prod, 0)
@@ -412,6 +477,7 @@ class PoolingModel(nn.Module):
                     times = times.unsqueeze(-1)
                     time_part = torch.exp(times)
                     softmax_dot_prod = softmax_dot_prod * time_part
+         
                 pooled_vector = (softmax_dot_prod * vectors).sum(dim=0)
             
             elif self.pooling_type == "exp_hawkes":
@@ -454,7 +520,7 @@ class PoolingModel(nn.Module):
     def set_pooling_type(self, pooling_type: str, additional_config: dict = None) -> None:
         """Change pooling type of the model."""
         if pooling_type not in  ["mean", "max", "attention", "learnable_attention", 
-                                "symmetrical_attention", "kernel_attention", "exp_hawkes",
+                                "symmetrical_attention", "kernel_attention", "transformer_attention", "exp_hawkes",
                                 "learnable_hawkes", "exp_learnable_hawkes", "attention_hawkes",
                                 "learnable_attention_hawkes"]:
             raise ValueError("Unknown pooling type.")
@@ -473,6 +539,16 @@ class PoolingModel(nn.Module):
             self.attention_kernel = SimpleNN(
                 input_size=self.backbone_embd_size,
                 hidden_sizes=additional_config["hidden_sizes"]
+            )
+        elif pooling_type == "transformer_attention":
+            self.Q_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
+            self.K_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
+            )
+            self.V_matrix = nn.Linear(
+                self.backbone_embd_size, self.backbone_embd_size
             )
 
         elif pooling_type == "exp_hawkes":

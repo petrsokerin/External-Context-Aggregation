@@ -2,12 +2,17 @@
 
 import logging
 import warnings
+import os
 
 import hydra
 import wandb
 from hydra.core.hydra_config import HydraConfig
+from hydra.utils import instantiate
 from omegaconf import DictConfig, OmegaConf
+from pytorch_lightning.loggers import TensorBoardLogger
 from pytorch_lightning.utilities.seed import reset_seed, seed_everything
+
+
 from src import learn
 from src.global_validation.global_validation_pipeline import global_target_validation
 from src.local_validation.local_validation_pipeline import local_target_validation
@@ -66,6 +71,7 @@ def run(cfg: DictConfig):
     data = preprocess(cfg["preprocessing"])
     seed = seed_everything(cfg.get("seed"))
     experiment_name = f"{backbone_name}_{preproc_name}_{seed}"
+    metric_logger = instantiate(cfg['logger'])
 
     if cfg["pretrain"]:
         logger.info(f"Experiment {experiment_name}...")
@@ -74,6 +80,7 @@ def run(cfg: DictConfig):
             backbone_cfg=cfg["backbone"],
             logger_cfg=cfg["logger"],
             encoder_save_name=experiment_name,
+            metric_logger=metric_logger,
         )
 
     for val_name, cfg_validation in cfg.get("validation", {}).items():
@@ -87,7 +94,11 @@ def run(cfg: DictConfig):
                 encoder_name=experiment_name,
             )
 
-            res = {"global_target" + k: v for k, v in res.items()}
+
+            print(res)
+            res = {"GLOBAL_" + k: v for k, v in res.items()}
+            metric_logger.log_metrics(res)
+ 
         else:
             res = local_target_validation(
                 data=data,
@@ -97,6 +108,7 @@ def run(cfg: DictConfig):
                 encoder_name=experiment_name,
                 val_name=val_name,
                 is_deterministic=cfg["backbone"].get("val_deterministic"),
+                metric_logger=metric_logger,
             )
 
         print(res)

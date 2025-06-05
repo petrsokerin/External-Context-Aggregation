@@ -2,6 +2,7 @@
 
 import logging
 import os
+import time
 
 import numpy as np
 import torch
@@ -70,6 +71,7 @@ def validate_pooling(cfg: DictConfig):
             pooling_model.set_pooling_type(pooling_type, additional_config=additional_config)
         except Exception as ex: 
             print(ex)
+            
         if pooling_type not in ["mean", "max", "attention", "exp_hawkes", "attention_hawkes"]:
             print("-" * 20 + "Learn pooling" + "-" * 20)
             logger.info("-" * 20 + "Learn pooling" + "-" * 20)
@@ -93,6 +95,20 @@ def validate_pooling(cfg: DictConfig):
             pooling_type
         ]])
         metric_logger = TensorBoardLogger(save_dir, name=save_name)
+
+        if pooling_type not in ["mean", "max", "attention", "exp_hawkes", "attention_hawkes"]:
+            print("-" * 20 + "Learn pooling" + "-" * 20)
+            logger.info("-" * 20 + "Learn pooling" + "-" * 20)
+            module = learn_pooling(
+                (train, val, test), 
+                pooling_model, 
+                cfg=cfg.copy(),
+                seed=SEED,
+                validate=cfg["validate_during_training"],
+                freeze_pooling_training=cfg["freeze_pooling_training"],
+                metric_logger=metric_logger,
+            )
+            pooling_model = module.encoder
         
         pooling_model.backbone.is_reduce_sequence = True
         print("-" * 20 + "Validation" + "-" * 20)
@@ -105,9 +121,10 @@ def validate_pooling(cfg: DictConfig):
             cfg_validation = cfg["validation"][val_type]
         
             if val_type == "global_target":
-        
+                start_time = time.time()
                 # get representations of sequences from train + val part
                 embeddings, targets = embed_data(pooling_model, train + val, **cfg_validation["embed_data"])
+                
                 N = len(embeddings)
                 indices = np.arange(N)
         
@@ -117,6 +134,8 @@ def validate_pooling(cfg: DictConfig):
                     test,
                     **cfg_validation["embed_data"]
                 )
+
+                embed_time = time.time() - start_time
         
                 results = []
                 # bootstrap sample
@@ -125,7 +144,8 @@ def validate_pooling(cfg: DictConfig):
                     embeddings[bootstrap_inds],
                     targets[bootstrap_inds],
                 )
-            
+
+                start_time = time.time()
                 # evaluate trained model
                 metrics = eval_embeddings(
                     embeddings_train,
@@ -135,6 +155,9 @@ def validate_pooling(cfg: DictConfig):
                     cfg_validation["model"],
                 )
 
+
+                metrics['val_time'] = time.time() - start_time
+                metrics['embed_time'] = embed_time
                 metrics = {"GLOBAL_" + key: val for key, val in metrics.items()}
                 metric_logger.log_metrics(metrics)
                 logger.info(metrics)

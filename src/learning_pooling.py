@@ -24,7 +24,8 @@ def learn_pooling(
     cfg: DictConfig = "master", 
     seed: int = 42, 
     validate: bool = False, 
-    freeze_pooling_training: bool = True
+    freeze_pooling_training: bool = True,
+    metric_logger = None,
 ): 
 
     backbone_cfg=cfg["backbone"]
@@ -100,8 +101,8 @@ def learn_pooling(
         logger=cfg["logger"],
         metric_name=module.metric_name,
         checkpointing=True,
+        logger_instance=metric_logger,
         **backbone_cfg["trainer"],
-        
     )
 
     logger.info("Training...")

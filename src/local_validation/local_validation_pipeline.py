@@ -27,6 +27,7 @@ def local_target_validation(
     encoder_name: str,
     val_name: str,
     is_deterministic: Optional[bool] = None,
+    metric_logger = None,
 ) -> dict[str, float]:
     """Full pipeline for the sequence encoder local validation.
 
@@ -100,6 +101,7 @@ def local_target_validation(
     val_trainer: Trainer = create_trainer(
         logger=cfg_logger,
         metric_name=valid_model.metric_name,
+        logger_instance=metric_logger,
         **cfg_validation["trainer"],
     )
 
