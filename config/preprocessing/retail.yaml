@@ -1,15 +1,11 @@
 transforms:
  - 
-    _target_: src.preprocessing.ToType
-    target_type: float32
-    col_name_original: amount
- - 
     _target_: ptls.preprocessing.PandasDataPreprocessor
     col_id: user_id
     col_event_time: timestamp
     event_time_transformation: dt_to_timestamp
-    cols_category: [mcc_code]
-    cols_numerical: [amount]
+    cols_category: [store_id, level_1, level_2, level_3, level_4, segment_id, vendor_id]
+    cols_numerical: []
     cols_first_item: [global_target]
     return_records: False
 

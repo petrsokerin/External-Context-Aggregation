@@ -2,7 +2,7 @@
 
 import warnings
 from pathlib import Path
-
+import time
 import numpy as np
 import torch
 from hydra.utils import instantiate
@@ -55,6 +55,7 @@ def global_target_validation(
 
     logger.info("Processing train sequences")
 
+    start_time = time.time()
     # get representations of sequences from train + val part
     embeddings, targets = embed_data(
         sequence_encoder, train + val, **cfg_validation["embed_data"]
@@ -68,6 +69,7 @@ def global_target_validation(
     embeddings_test, targets_test = embed_data(
         sequence_encoder, test, **cfg_validation["embed_data"]
     )
+    embed_time = time.time() - start_time
 
     # bootstrap sample
     bootstrap_inds = np.random.choice(indices, size=N, replace=True)
@@ -76,6 +78,7 @@ def global_target_validation(
         targets[bootstrap_inds],
     )
 
+    start_time = time.time()
     # evaluate trained model
     metrics = eval_embeddings(
         embeddings_train,
@@ -85,6 +88,8 @@ def global_target_validation(
         cfg_validation["model"],
     )
 
+    metrics['val_time'] = time.time() - start_time
+    metrics['embed_time'] = embed_time
     return metrics
 
 

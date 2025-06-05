@@ -2,14 +2,14 @@ transforms:
  - 
     _target_: src.preprocessing.ToType
     target_type: float32
-    col_name_original: rating
+    col_name_original: amount
  - 
     _target_: ptls.preprocessing.PandasDataPreprocessor
     col_id: user_id
     col_event_time: timestamp
     event_time_transformation: dt_to_timestamp
     cols_category: [mcc_code]
-    cols_numerical: [rating]
+    cols_numerical: [amount]
     cols_first_item: [global_target]
     return_records: False
 
