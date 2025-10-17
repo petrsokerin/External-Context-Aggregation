@@ -69,6 +69,11 @@ Best values are **bold**, second-best are *italic*. Ranks (↓) based on mean RO
 | Learnable exp Hawkes*    | 0.7637    | 0.6806    | 0.5582      | 0.7522      | 0.6567   | 0.8985   | 0.9958         | 0.8257         | **0.7181** | 0.7846     | *0.7997*        | 0.6758          | 5.750     |
 | Learnable attention*     | **0.7768**| *0.7102*  | *0.5594*    | **0.7527**  | **0.7471**| *0.9009*| *0.9960*       | 0.8586         | *0.7171*   | *0.8015*   | **0.8019**      | *0.6956*        | **2.250** |
 
+
+## RecSys experiments
+
+We also conduct experiments with external aggregation for RecSys models. Implementation and other daetails can be founded in `recsys` folder.
+
 ## Citation
 If you find this repository useful, please feel free to star it and cite our paper.
 
