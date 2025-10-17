@@ -62,6 +62,11 @@ The Figure below shows quality of the models regarding their global and local pr
 
 ![alt text](pictures/star_plot1.png)
 
+
+## RecSys experiments
+
+We also conduct experiments with external aggregation for RecSys models. Implementation and other daetails can be founded in `recsys` folder.
+
 ## Citation
 If you find this repository useful, please feel free to star it and cite our paper.
 
