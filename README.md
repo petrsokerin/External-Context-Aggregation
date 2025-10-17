@@ -54,12 +54,11 @@ In the paper, we propose a representation learning model for transactions that a
 We compare external aggregation methods of 3 types: Classical methods (Mean, Max), attention-based methods (Attention, Learnable attention), and Hawkes process based methods (Exp Hawkes, Exp learnable Hawkes, Attention Hawkes). The approaches are validated in terms of their embeddings' global and local properties. See the paper for details on validation procedures and their motivation. The key findings are highlighted here.
 
 #### Models with external information
-The Table below shows ROC-AUC metric of the external aggregation methods regarding their global and local properties for all datasets. All experiments were conducted with 3 seeds..
+The Table below shows ROC-AUC metric of the external aggregation methods regarding their global and local properties for all datasets. All experiments were conducted with 3 seeds. G is a global validation and L is a local validation.
 
 Best values are **bold**, second-best are *italic*. Ranks (↓) based on mean ROC-AUC are shown in the last column.
 
-| Aggregation               | Churn | Churn | Default | Default | HSBC | HSBC | Assessment | Assessment | Taobao | Taobao | MovieLens1M | MovieLens1M | Mean Rank |
-|                          | Global | Local | Global | Local | Global | Local | Global | Local | Global | Local | Global | Local |  Mean Rank |
+| Aggregation               | Churn (G) | Churn (L) | Default (G) | Default (L) | HSBC (G) | HSBC (L) | Assessment (G) | Assessment (L) | Taobao (G) | Taobao (L) | MovieLens1M (G) | MovieLens1M (L) | Mean ROC-AUC | Mean Rank |
 |--------------------------|:---------:|:---------:|:-----------:|:-----------:|:--------:|:--------:|:--------------:|:--------------:|:----------:|:----------:|:---------------:|:---------------:|:---------:|
 | Without context          | 0.7432    | 0.7004    | 0.5493      | *0.7526*    | 0.6930   | 0.8980   | 0.8711         | *0.8588*       | 0.7137     | 0.7996     | 0.7935          | 0.6899          | 5.875     |
 | Mean                     | 0.7728    | *0.7102*  | 0.5557      | *0.7526*    | *0.7335* | 0.9007   | **0.9962**     | 0.8586         | 0.7138     | 0.8014     | 0.7948          | *0.6956*        | *3.458*   |
@@ -69,8 +68,6 @@ Best values are **bold**, second-best are *italic*. Ranks (↓) based on mean RO
 | Attention                | 0.7598    | 0.7095    | **0.5629**  | 0.7487      | 0.6687   | 0.8996   | 0.9958         | 0.8602         | 0.7099     | **0.8023** | 0.7889          | 0.6940          | 4.833     |
 | Learnable exp Hawkes*    | 0.7637    | 0.6806    | 0.5582      | 0.7522      | 0.6567   | 0.8985   | 0.9958         | 0.8257         | **0.7181** | 0.7846     | *0.7997*        | 0.6758          | 5.750     |
 | Learnable attention*     | **0.7768**| *0.7102*  | *0.5594*    | **0.7527**  | **0.7471**| *0.9009*| *0.9960*       | 0.8586         | *0.7171*   | *0.8015*   | **0.8019**      | *0.6956*        | **2.250** |
-
-
 
 ## Citation
 If you find this repository useful, please feel free to star it and cite our paper.
