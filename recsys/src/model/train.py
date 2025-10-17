@@ -10,7 +10,6 @@ from tqdm.auto import tqdm
 def calculate_ndcg_loss(model, dataloader, criterion, device, k=10):
     model.eval()
 
-    # Вместо накопления всех предсказаний, будем вычислять NDCG по батчам
     ndcg_scores = []
 
     total_loss = 0
@@ -29,21 +28,17 @@ def calculate_ndcg_loss(model, dataloader, criterion, device, k=10):
             loss = criterion(last_outputs, targets)
             total_loss += loss.item()
 
-            # Преобразуем в numpy
             predictions = last_outputs.cpu().numpy()
             targets_np = targets.cpu().numpy()
 
-            # Создаем матрицу релевантности только для текущего батча
             n_items = predictions.shape[1]
             relevance = np.zeros((len(targets_np), n_items))
             relevance[np.arange(len(targets_np)), targets_np] = 1
 
-            # Вычисляем NDCG для текущего батча
             try:
                 batch_ndcg = ndcg_score(relevance, predictions, k=k)
                 ndcg_scores.append(batch_ndcg)
             except MemoryError:
-                # Если батч слишком большой, разбиваем его на подбатчи
                 sub_batch_size = 100
                 for i in range(0, len(targets_np), sub_batch_size):
                     end_idx = min(i + sub_batch_size, len(targets_np))
@@ -52,10 +47,9 @@ def calculate_ndcg_loss(model, dataloader, criterion, device, k=10):
                     sub_ndcg = ndcg_score(sub_relevance, sub_predictions, k=k)
                     ndcg_scores.append(sub_ndcg)
 
-    # Возвращаем среднее значение NDCG по всем батчам
     return np.mean(ndcg_scores), round(total_loss/len(dataloader), 4)
 
-# Обучение модели SASRec
+
 def train_sasrec(
     model,
     train_loader,
@@ -73,7 +67,6 @@ def train_sasrec(
     epochs=10,
     val_every=1,
 ):
-    print(learnable)
     model.to(device)
     best_ndcg = 0
     all_metrics_df = pd.DataFrame()
@@ -82,7 +75,6 @@ def train_sasrec(
     if not learnable and model.head_method == 'adding' and model.final == 'items' and model.freezing:
         train_loss, epoch = 100000, 0
 
-        # Валидация
         val_ndcg, val_loss = calculate_ndcg_loss(model, val_loader, criterion, device)
 
         metrics = [mode, epoch, train_loss, val_loss, val_ndcg]
@@ -129,8 +121,6 @@ def train_sasrec(
             
             train_loss = round(total_loss/len(train_loader), 4)
 
-            # Валидация
-
             if (epoch + 1) % val_every == 0:
                 print(epoch)
                 val_ndcg, val_loss = calculate_ndcg_loss(model, val_loader, criterion, device)
@@ -144,7 +134,6 @@ def train_sasrec(
                 )
                 all_metrics_df = pd.concat([all_metrics_df, metrics_df], ignore_index=True)
 
-                # Сохраняем лучшую модель
                 if save_mode != 'test' and val_ndcg > best_ndcg:
                     best_ndcg = val_ndcg
                     

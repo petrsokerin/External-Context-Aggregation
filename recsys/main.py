@@ -29,7 +29,6 @@ def main(cfg: DictConfig):
     
     fix_seed(cfg["seed"])
     
-    # Скачиваем и загружаем данные
     download_dataset(cfg['data_path'], cfg['dataset'])
     df = load_data(cfg['data_path'], cfg['dataset'])
 
@@ -43,7 +42,6 @@ def main(cfg: DictConfig):
     val_loader = DataLoader(val_dataset, batch_size=cfg["val_batch_size"], shuffle=False)
 
 
-    # Инициализируем модель
     device = torch.device(cfg["device"] if torch.cuda.is_available() else "cpu")
     model = SASRec(
         num_items=num_items,
@@ -61,7 +59,6 @@ def main(cfg: DictConfig):
     checkpoint_name = f"{cfg['exp_name']}|model={'sasrec'}_seed={cfg['seed']}_final={cfg['final']}"
     metrics_name = f"{checkpoint_name}.csv"
     if cfg['run_pretrain']:
-    # Обучаем модель
         model, pretrain_ndcg = train_sasrec(
             model, 
             train_loader,

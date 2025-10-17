@@ -9,12 +9,9 @@ def get_external_vectors(model, device, dataset, train_users, n_ext_users):
     user_subset = np.random.choice(train_users, n_ext_users, replace=False)
     subset_data = dataset[dataset['user_id'].isin(user_subset)].sort_values(['user_id', 'timestamp'])
 
-    # Создаем словарь для хранения эмбеддингов пользователей по времени
     user_embeddings = defaultdict(list)
-    #time_embeddings = defaultdict(list)
     all_timestamps = set()
 
-    # Получаем эмбеддинги для каждого пользователя в каждый момент времени
     model.eval()
     with torch.no_grad():
         for user_id in tqdm(user_subset, desc="Processing users"):
@@ -46,7 +43,6 @@ def get_external_vectors(model, device, dataset, train_users, n_ext_users):
             for time, embed in zip(timestamps, embeddings):
                 all_timestamps.add(time)
                 user_embeddings[user_id].append((time, embed))
-                #time_embeddings[time].append((user_id, embed))
 
     all_timestamps = sorted(list(all_timestamps))
 
@@ -58,19 +54,15 @@ def transform_aggregation(all_timestamps, user_embeddings, n_ext_users, embeddin
     min_timestamp = np.min(all_timestamps)
 
     for timestamp in tqdm(all_timestamps, desc="Aggregating embeddings"):
-        # Собираем последние эмбеддинги для каждого пользователя на данный момент времени
         current_embeddings = []
         current_times = []
         for user_id, embeddings_list in user_embeddings.items():
-            # Находим последний эмбеддинг пользователя до данного времени
             user_embs_before = [(ts, emb) for ts, emb in embeddings_list if ts <= timestamp]
             if user_embs_before:
-                # Берем последний эмбеддинг
                 time, last_emb = user_embs_before[-1]
                 current_embeddings.append(np.array(last_emb))
                 current_times.append(time)
 
-        # Агрегируем эмбеддинги всех пользователей
         if len(current_embeddings) < n_ext_users:
             n_embeddings = len(current_embeddings)
             for i in range(n_ext_users - n_embeddings):
