@@ -14,6 +14,7 @@ def create_trainer(
     logger: Optional[DictConfig] = None,
     metric_name: Optional[str] = None,
     checkpointing: bool = True,
+    logger_instance = None,
     **kwargs,
 ):
     """Create trainer, handling early stopping, some nice defaults, etc.
@@ -62,8 +63,9 @@ def create_trainer(
             )
         )
 
-    # Instantiate logger
-    logger_instance = instantiate(logger) if logger else True
+    if not logger_instance:
+        # Instantiate logger
+        logger_instance = instantiate(logger) if logger else True
 
     # Set some reasonable defaults
     kwargs["devices"] = kwargs.get("devices", 1)
