@@ -58,7 +58,7 @@ The Table below shows ROC-AUC metric of the external aggregation methods regardi
 
 Best values are **bold**, second-best are *italic*. Ranks (↓) based on mean ROC-AUC are shown in the last column.
 
-| Aggregation               | Churn (G) | Churn (L) | Default (G) | Default (L) | HSBC (G) | HSBC (L) | Assessment (G) | Assessment (L) | Taobao (G) | Taobao (L) | MovieLens1M (G) | MovieLens1M (L) | Mean ROC-AUC | Mean Rank |
+| Aggregation               | Churn (G) | Churn (L) | Default (G) | Default (L) | HSBC (G) | HSBC (L) | Assessment (G) | Assessment (L) | Taobao (G) | Taobao (L) | MovieLens1M (G) | MovieLens1M (L) | Mean Rank |
 |--------------------------|:---------:|:---------:|:-----------:|:-----------:|:--------:|:--------:|:--------------:|:--------------:|:----------:|:----------:|:---------------:|:---------------:|:---------:|
 | Without context          | 0.7432    | 0.7004    | 0.5493      | *0.7526*    | 0.6930   | 0.8980   | 0.8711         | *0.8588*       | 0.7137     | 0.7996     | 0.7935          | 0.6899          | 5.875     |
 | Mean                     | 0.7728    | *0.7102*  | 0.5557      | *0.7526*    | *0.7335* | 0.9007   | **0.9962**     | 0.8586         | 0.7138     | 0.8014     | 0.7948          | *0.6956*        | *3.458*   |
