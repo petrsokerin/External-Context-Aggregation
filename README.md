@@ -1,17 +1,17 @@
-# Looking around you: external information enhance representations for event sequences
+# Looking around you: external information enhances representations for event sequences
 
 ## Abstract
-Many representation learning models exist in different domains: store purchases, client transactions, and general people's behaviour. 
-However, such models for sequential data usually process a single sequence, ignoring context from other relevant ones, even in domains with rapidly changing external environments like finance or misguiding the prediction if no recent events happened to a user. 
+Representation learning produces models in different domains, such as store purchases, client transactions, and general people's behaviour. 
+However, such models for event sequences usually process each sequence in isolation, ignoring context from ones that co-occur in time.
+This limitation is particularly problematic in domains with fast-evolving conditions, like finance and e-commerce, or when certain sequences lack recent events.
 
-We are the first to propose a method to add external information from other user representations by aggregating it to improve the quality of a specific user representation.
-Our study considers diverse aggregation approaches, ranging from simple pooling techniques to trainable attention-based approaches, especially Kernel attention aggregation, that can highlight more intricate connections between users.
-The experiments examine the performance on downstream tasks for three datasets. 
-In the case of a frozen encoder model, attention-based aggregation significantly improves the quality of a model, while simpler pooling also improves the model that ignores external context. 
-Additional, the paper proposes an efficient procedure for fine-tuning an encoder to increase quality of aggregation. For it, attention-based aggregation provides an even better model; this time, pooling performs only slightly worse. 
+We develop a method that aggregates information from multiple user representations, augmenting a specific user for a scenario of multiple co-occurring event sequences, achieving better quality than processing each sequence independently.
+Our study considers diverse aggregation approaches, ranging from simple pooling techniques to Leanable attention aggregation, that can highlight more complex information flow from other users.
+The proposed methods operate on top of an existing encoder and support its efficient fine-tuning. 
+Across seven diverse event sequence datasets (finance, e-commerce, education, etc.) and downstream tasks, Leanable attention improves metric scores, both with and without fine-tuning, while mean pooling yields a smaller but still significant gain. 
 
 ## Data
-Open transactional datasets are available [online](https://disk.yandex.ru/d/--KIPMEJ-cB4MA). Folder `raw/` contains the datasets in their initial formats, and the final .parquet files we use are stored in the `preprocessed/` folder. To reproduce the experiments, download the `preprocessed/` folder and put it into the `data/` directory.
+Open transactional datasets are available [online](https://drive.google.com/drive/folders/1VFGL6ZOtnP7ErPyVlmQv62NJTXUs8ekY?usp=sharing). Folder `raw/` contains the datasets in their initial formats, and the final .parquet files we use are stored in the `preprocessed/` folder. To reproduce the experiments, download the `preprocessed/` folder and put it into the `data/` directory.
 
 Note that you can experiment with custom datasets. To do so, you should prepare a dataframe with transaction records containing columns `'user_id'`, `'amount'`, `'timestamp'`, `'mcc_code'`, `'global_target'`, and, optionally, `'local_target'` and save it as a .parquet file.
 
@@ -33,7 +33,7 @@ foo@bar:~/transactions_gen_models$ python main.py
 
 To conduct experients with different external context models, run
 ```console
-foo@bar:~/transactions_gen_models$ python validation pooling.py
+foo@bar:~/transactions_gen_models$ python validating_pooling.py
 ```
 
 ## Configs structure
@@ -51,16 +51,23 @@ freezed backbone with pooling on the next event prediction task
 In the paper, we propose a representation learning model for transactions that accounts for the external context information of other users. It uses the pretrained CoLES model as a backbone. Please look to the `validation pooling.py` file to reproduce the experiments with these models. The `config/pooling_validation.yaml` files specify the corresponding configuration files.
 
 ## Results summary
-We compare external aggregation methods of 3 types: Classical methods (Mean, Max), attention-based methods (Attention, Learnable attention, Symmetrical attention, Kernel attention), and Hawkes process based methods (Exp Hawkes, Exp learnable Hawkes, Attention Hawkes). The approaches are validated in terms of their embeddings' global and local properties. See the paper for details on validation procedures and their motivation. The key findings are highlighted here.
+We compare external aggregation methods of 3 types: Classical methods (Mean, Max), attention-based methods (Attention, Learnable attention), and Hawkes process based methods (Exp Hawkes, Exp learnable Hawkes, Attention Hawkes). The approaches are validated in terms of their embeddings' global and local properties. See the paper for details on validation procedures and their motivation. The key findings are highlighted here.
 
 #### Models with external information
-The Figure below shows quality of the models regarding their global and local properties on the \textit{Churn} dataset (left), \textit{Default} dataset (central), and \textit{HSBC} dataset (right). The x-axis at each graph corresponds to global validation ROC-AUC, while the y-axis shows the event type target - next MCC prediction ROC-AUC. Thus, the upper and righter the dot is, the better the model it represents. A dot in the plot is mean, and lines are std for experiments with 3 seeds..
+The Table below shows ROC-AUC metric of the external aggregation methods regarding their global and local properties for all datasets. All experiments were conducted with 3 seeds. G is a global validation and L is a local validation.
 
-<!-- <p align="center">
-  <img src="pictures/COLES_metrics.pdf" width="750">
-</p> -->
+Best values are **bold**, second-best are *italic*. Ranks (↓) based on mean ROC-AUC are shown in the last column.
 
-![alt text](pictures/star_plot1.png)
+| Aggregation               | Churn (G) | Churn (L) | Default (G) | Default (L) | HSBC (G) | HSBC (L) | Assessment (G) | Assessment (L) | Taobao (G) | Taobao (L) | MovieLens1M (G) | MovieLens1M (L) | Mean Rank |
+|--------------------------|:---------:|:---------:|:-----------:|:-----------:|:--------:|:--------:|:--------------:|:--------------:|:----------:|:----------:|:---------------:|:---------------:|:---------:|
+| Without context          | 0.7432    | 0.7004    | 0.5493      | *0.7526*    | 0.6930   | 0.8980   | 0.8711         | *0.8588*       | 0.7137     | 0.7996     | 0.7935          | 0.6899          | 5.875     |
+| Mean                     | 0.7728    | *0.7102*  | 0.5557      | *0.7526*    | *0.7335* | 0.9007   | **0.9962**     | 0.8586         | 0.7138     | 0.8014     | 0.7948          | *0.6956*        | *3.458*   |
+| Max                      | *0.7737*  | **0.7113**| 0.5413      | 0.7524      | 0.7234   | **0.9015**| **0.9962**     | 0.8582         | 0.7138     | 0.8013     | 0.7953          | **0.6966**     | 3.583     |
+| Exp Hawkes               | 0.7647    | 0.6812    | 0.5577      | 0.7523      | 0.6595   | 0.8978   | **0.9962**     | 0.8586         | 0.7138     | 0.8014     | 0.7948          | 0.6911          | 5.083     |
+| Attention Hawkes         | 0.7609    | 0.6848    | 0.5556      | 0.7523      | 0.6706   | 0.8978   | 0.9958         | **0.8593**     | 0.7099     | **0.8023** | 0.7957          | 0.6900          | 5.167     |
+| Attention                | 0.7598    | 0.7095    | **0.5629**  | 0.7487      | 0.6687   | 0.8996   | 0.9958         | 0.8602         | 0.7099     | **0.8023** | 0.7889          | 0.6940          | 4.833     |
+| Learnable exp Hawkes*    | 0.7637    | 0.6806    | 0.5582      | 0.7522      | 0.6567   | 0.8985   | 0.9958         | 0.8257         | **0.7181** | 0.7846     | *0.7997*        | 0.6758          | 5.750     |
+| Learnable attention*     | **0.7768**| *0.7102*  | *0.5594*    | **0.7527**  | **0.7471**| *0.9009*| *0.9960*       | 0.8586         | *0.7171*   | *0.8015*   | **0.8019**      | *0.6956*        | **2.250** |
 
 
 ## RecSys experiments
