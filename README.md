@@ -1,14 +1,14 @@
 # Looking around you: external information enhance representations for event sequences
 
 ## Abstract
-Many representation learning models exist in different domains: store purchases, client transactions, and general people's behaviour. 
-However, such models for sequential data usually process a single sequence, ignoring context from other relevant ones, even in domains with rapidly changing external environments like finance or misguiding the prediction if no recent events happened to a user. 
+Representation learning produces models in different domains, such as store purchases, client transactions, and general people's behaviour. 
+However, such models for event sequences usually process each sequence in isolation, ignoring context from ones that co-occur in time.
+This limitation is particularly problematic in domains with fast-evolving conditions, like finance and e-commerce, or when certain sequences lack recent events.
 
-We are the first to propose a method to add external information from other user representations by aggregating it to improve the quality of a specific user representation.
-Our study considers diverse aggregation approaches, ranging from simple pooling techniques to trainable attention-based approaches, especially Kernel attention aggregation, that can highlight more intricate connections between users.
-The experiments examine the performance on downstream tasks for three datasets. 
-In the case of a frozen encoder model, attention-based aggregation significantly improves the quality of a model, while simpler pooling also improves the model that ignores external context. 
-Additional, the paper proposes an efficient procedure for fine-tuning an encoder to increase quality of aggregation. For it, attention-based aggregation provides an even better model; this time, pooling performs only slightly worse. 
+We develop a method that aggregates information from multiple user representations, augmenting a specific user for a scenario of multiple co-occurring event sequences, achieving better quality than processing each sequence independently.
+Our study considers diverse aggregation approaches, ranging from simple pooling techniques to Leanable attention aggregation, that can highlight more complex information flow from other users.
+The proposed methods operate on top of an existing encoder and support its efficient fine-tuning. 
+Across seven diverse event sequence datasets (finance, e-commerce, education, etc.) and downstream tasks, Leanable attention improves metric scores, both with and without fine-tuning, while mean pooling yields a smaller but still significant gain. 
 
 ## Data
 Open transactional datasets are available [online](https://drive.google.com/drive/folders/1VFGL6ZOtnP7ErPyVlmQv62NJTXUs8ekY?usp=sharing). Folder `raw/` contains the datasets in their initial formats, and the final .parquet files we use are stored in the `preprocessed/` folder. To reproduce the experiments, download the `preprocessed/` folder and put it into the `data/` directory.
