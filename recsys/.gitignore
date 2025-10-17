@@ -1,7 +1,6 @@
 data/*
 checkpoints/*
 checkpoints_old/*
-*credentials*
 .ipynb_checkpoints/*
 **/__pycache__/**
 outputs/*
