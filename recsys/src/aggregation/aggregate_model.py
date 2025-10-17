@@ -238,15 +238,6 @@ class BaseAggregation(ABC, nn.Module):
         timestamps = timestamps.to(internal_emb.device)
         external_emb = self.aggregate_external_embedding(internal_emb, external_context, ext_times, timestamps)
 
-        # if self.head_method == "replace":
-        #     extended_data = torch.cat([internal_emb, external_emb], dim=2)
-        #     output = self.ext_head(extended_data)
-        # elif self.head_method == "over":
-        #     internal_output = self.predict_scores(internal_emb)
-        #     ext_output = self.ext_head(external_emb)
-        #     extended_data = torch.cat([internal_output, ext_output], dim=2)
-        #     output = self.over_head(extended_data)
-
         if self.head_method == "replace" and self.final=='head':
             extended_data = torch.cat([internal_emb, external_emb], dim=2)
             output = self.ext_head(extended_data)

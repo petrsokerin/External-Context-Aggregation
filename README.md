@@ -1,4 +1,4 @@
-# Looking around you: external information enhance representations for event sequences
+# Looking around you: external information enhances representations for event sequences
 
 ## Abstract
 Representation learning produces models in different domains, such as store purchases, client transactions, and general people's behaviour. 

@@ -15,7 +15,6 @@ class SASRec(BaseAggregation):
         final='head',
         ext_flag=False
     ):
-        # super(SASRec, self).__init__()
         super().__init__()
         self.num_items = num_items
         self.embedding_size = embedding_size
@@ -56,7 +55,6 @@ class SASRec(BaseAggregation):
         pos_emb = self.pos_emb(positions)
         x = item_emb + pos_emb
         x = self.dropout(x)
-        #print(x.shape, pad_mask.unsqueeze(-1).shape)
         x *= pad_mask.unsqueeze(-1)
 
         # Transformer encoder
@@ -71,7 +69,6 @@ class SASRec(BaseAggregation):
         if self.final == 'head':
             return self.head(user_embeddings)
         elif self.final == 'items':
-            # print(user_embeddings.shape, self.item_emb.weight[1:].transpose(-2, -1).shape)
             output = user_embeddings @ self.item_emb.weight[1:].transpose(-2, -1)
             return output
 
@@ -84,7 +81,6 @@ class SASRec(BaseAggregation):
         else:
             output = self.predict_scores(internal_emb)
 
-        # print(output.shape)
         return output
 
     def generate_square_subsequent_mask(self, sz):

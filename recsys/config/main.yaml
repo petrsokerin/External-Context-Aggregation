@@ -1,0 +1,73 @@
+seed: 2
+device: cuda:2
+exp_name: 'item_not_error'
+save_mode: 'prod'
+
+dataset: beauty
+data_path: data/${dataset}
+mark_thr: 3.5
+batch_size: 32
+val_batch_size: 32
+max_len: 64
+filter_items: 5
+filter_users: 5
+
+run_pretrain: False
+final: items
+n_pretrain_epochs: 30
+lr_pretrain: 0.001
+checkpoint_path: checkpoints/${dataset}
+embedding_size: 64
+num_heads: 2
+num_blocks: 2
+dropout_rate: 0.2
+validate_every: 3
+
+run_aggregation: True
+agg_method: symmetrical_attention
+head_method: adding
+preload_checkpoint: item_not_error|model=sasrec_seed=${seed}_final=items 
+freeze: False
+alpha: 0.01
+n_exttrain_epochs: 10
+lr_exttrain: 0.001
+n_ext_users: 100
+
+aggregations:
+  mean:
+    learnable: False
+    additional_config:
+  max:
+    learnable: False
+    additional_config:
+  attention:
+    learnable: False
+    additional_config: 
+  attention_hawkes:
+      learnable: False
+      additional_config:
+          exp_param: 1.0 
+  exp_hawkes: 
+      learnable: False
+      additional_config:
+          exp_param: 1.0
+  learnable_attention:
+    learnable: True
+    additional_config: 
+  symmetrical_attention:
+      learnable: True
+      additional_config:
+          hidden_size: 100
+  kernel_attention:
+      learnable: True
+      additional_config:
+          hidden_sizes: 
+              - 100
+              - 100
+  exp_learnable_hawkes:
+      learnable: True
+      additional_config:
+          exp_param: 1.
+          hidden_sizes: 
+              - 100
+              - 100
