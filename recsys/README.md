@@ -8,6 +8,8 @@ To run experiments you need to make a docker container, setting file `credential
 bash build && bash launch_container
 ```
 
+Before running experiments, you should download the datasets from the [disk](https://drive.google.com/drive/folders/1Z9GcJEx-2YYaYvmyZPwHtfTzcAV4ObhF?usp=sharing) and store in `data` folder.
+
 To conduct experiment you need to set hyperparameters in `main.yaml` config in folder `config`. After run the following command:
 
 ```

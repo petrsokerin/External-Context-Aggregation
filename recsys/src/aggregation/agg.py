@@ -36,7 +36,6 @@ def get_external_vectors(model, device, dataset, train_users, n_ext_users):
                     batch_emb = model.get_internal_embeddings(input_seq, padding_mask).cpu().numpy()[0, :, :]
                     if i > 0:
                         embeddings = np.concatenate([embeddings, batch_emb], axis=0)
-                        all_pad_mask = np.concatenate([embeddings, batch_emb], axis=0)
                     else:
                         embeddings = batch_emb
 

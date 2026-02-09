@@ -55,6 +55,7 @@ class SASRec(BaseAggregation):
         pos_emb = self.pos_emb(positions)
         x = item_emb + pos_emb
         x = self.dropout(x)
+        #print(x.shape, pad_mask.unsqueeze(-1).shape)
         x *= pad_mask.unsqueeze(-1)
 
         # Transformer encoder
@@ -73,14 +74,17 @@ class SASRec(BaseAggregation):
             return output
 
 
-    def forward(self, input_seqs, pad_mask, timestamps=None):
+    def forward(self, input_seqs, pad_mask, timestamps=None, val_flag=False):
         internal_emb = self.get_internal_embeddings(input_seqs, pad_mask)
+
+        if val_flag:
+            internal_emb = internal_emb[:, -1:, :]
+
 
         if self.ext_flag:
             output = self.external_forward(internal_emb, timestamps)
         else:
             output = self.predict_scores(internal_emb)
-
         return output
 
     def generate_square_subsequent_mask(self, sz):

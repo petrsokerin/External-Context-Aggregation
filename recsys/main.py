@@ -15,7 +15,7 @@ from src.model import SASRec, train_sasrec, calculate_ndcg_loss
 import warnings
 warnings.filterwarnings("ignore")
 
-CONFIG_NAME = "main"
+CONFIG_NAME = "main_beauty"
 CONFIG_PATH = "config"
 
 @hydra.main(config_path=CONFIG_PATH, config_name=CONFIG_NAME, version_base=None)
@@ -29,18 +29,17 @@ def main(cfg: DictConfig):
     
     fix_seed(cfg["seed"])
     
-    download_dataset(cfg['data_path'], cfg['dataset'])
-    df = load_data(cfg['data_path'], cfg['dataset'])
+    df = load_data(cfg['dataset']['data_path'], cfg['dataset']['dataset_name'])
 
-    df, num_items = prepare_data(df, cfg['mark_thr'], cfg['filter_items'], cfg['filter_users'])
+    df, num_items = prepare_data(df, cfg['dataset'])
+    future_time = cfg.get('future_time', False)
 
     (train_sequences, val_sequences), (train_times, val_times), (train_users, val_users) = get_sequences(df)
-    train_dataset = TrainSASRecDataset(train_sequences, train_times, cfg["max_len"])
-    val_dataset = ValSASRecDataset(val_sequences, val_times, cfg["max_len"])
+    train_dataset = TrainSASRecDataset(train_sequences, train_times, cfg["max_len"], future_time)
+    val_dataset = ValSASRecDataset(val_sequences, val_times, cfg["max_len"], future_time)
 
     train_loader = DataLoader(train_dataset, batch_size=cfg["batch_size"], shuffle=True)
     val_loader = DataLoader(val_dataset, batch_size=cfg["val_batch_size"], shuffle=False)
-
 
     device = torch.device(cfg["device"] if torch.cuda.is_available() else "cpu")
     model = SASRec(
@@ -59,7 +58,7 @@ def main(cfg: DictConfig):
     checkpoint_name = f"{cfg['exp_name']}|model={'sasrec'}_seed={cfg['seed']}_final={cfg['final']}"
     metrics_name = f"{checkpoint_name}.csv"
     if cfg['run_pretrain']:
-        model, pretrain_ndcg = train_sasrec(
+        model, _ = train_sasrec(
             model, 
             train_loader,
             val_loader,
@@ -79,47 +78,44 @@ def main(cfg: DictConfig):
     if cfg['run_aggregation']:
         checkpoint_name = f"{cfg['preload_checkpoint']}.pth" if cfg['preload_checkpoint'] else f"{checkpoint_name}.pth"
         load_path = os.path.join(cfg["checkpoint_path"], checkpoint_name)
-        model.load_state_dict(torch.load(load_path))
+        model.load_state_dict(torch.load(load_path, map_location=cfg['device']))
 
         user_embeddings, all_timestamps = get_external_vectors(model, device, df, train_users, cfg["n_ext_users"])
         time_list, time_to_embeddings, ext_embeddings = transform_aggregation(all_timestamps, user_embeddings, cfg["n_ext_users"], cfg["embedding_size"])
-        try:
-            model.add_external_features(
-                time_list,
-                time_to_embeddings,
-                ext_embeddings,
-                head_method=cfg["head_method"],
-                agg_type=cfg["agg_method"],
-                freezing=cfg['freeze'],
-                alpha=cfg['alpha'],
-                additional_config=cfg["aggregations"][cfg["agg_method"]]["additional_config"]
-            )
-            optimizer = optim.Adam(model.parameters(), lr=cfg["lr_exttrain"])
-            criterion = nn.CrossEntropyLoss()
 
-            checkpoint_name = f"{cfg['exp_name']}|model={'sasrec'}_seed={cfg['seed']}_final={cfg['final']}|agg={cfg['agg_method']}__head={cfg['head_method']}__freeze={cfg['freeze']}"
-            metrics_name = f"{checkpoint_name}.csv"
-            model, ext_ndcg = train_sasrec(
-                model, 
-                train_loader,
-                val_loader,
-                optimizer,
-                criterion,
-                device,
-                num_items,
-                checkpoint_path=cfg["checkpoint_path"],
-                mode="external",
-                learnable=cfg["aggregations"][cfg["agg_method"]]['learnable'],
-                checkpoint_name=checkpoint_name,
-                metrics_name=metrics_name,
-                save_mode=cfg['save_mode'],
-                epochs=cfg["n_exttrain_epochs"],
-                val_every=cfg['validate_every']
-            )
-        except Exception as e: 
-            print(e)
-            print("Fail")
+        model.add_external_features(
+            time_list,
+            time_to_embeddings,
+            ext_embeddings,
+            head_method=cfg["head_method"],
+            agg_type=cfg["agg_method"],
+            freezing=cfg['freeze'],
+            alpha=cfg['alpha'],
+            external_only=cfg['external_only'],
+            additional_config=cfg["aggregations"][cfg["agg_method"]]["additional_config"]
+        )
+        optimizer = optim.Adam(model.parameters(), lr=cfg["lr_exttrain"])
+        criterion = nn.CrossEntropyLoss()
 
+        checkpoint_name = f"{cfg['exp_name']}|model={'sasrec'}_seed={cfg['seed']}_final={cfg['final']}_future={cfg['future_time']} |agg={cfg['agg_method']}__head={cfg['head_method']}__alpha={cfg['alpha']}__freeze={cfg['freeze']}"
+        metrics_name = f"{checkpoint_name}.csv"
+        model, _ = train_sasrec(
+            model, 
+            train_loader,
+            val_loader,
+            optimizer,
+            criterion,
+            device,
+            num_items,
+            checkpoint_path=cfg["checkpoint_path"],
+            mode="external",
+            learnable=cfg["aggregations"][cfg["agg_method"]]['learnable'],
+            checkpoint_name=checkpoint_name,
+            metrics_name=metrics_name,
+            save_mode=cfg['save_mode'],
+            epochs=cfg["n_exttrain_epochs"],
+            val_every=cfg['validate_every']
+        )
 
 
 if __name__ == "__main__":

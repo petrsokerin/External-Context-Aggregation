@@ -9,7 +9,8 @@ class SimpleNN(nn.Module):
         self,
         input_size: int,
         hidden_sizes: list[int],
-        output_size: int = None
+        output_size: int = None,
+        external_only: bool = False
     ) -> None:
         """Initialize method for SimpleNN.
         
@@ -28,6 +29,7 @@ class SimpleNN(nn.Module):
         if output_size is not None:
             layers.append(nn.Linear(prev_size, output_size))
         self.layers = layers
+        self.external_only = external_only
     
     def forward(self, x):
         out = self.layers[0](x)
@@ -52,7 +54,7 @@ class BaseAggregation(ABC, nn.Module):
     def freeze(self):
         for param in self.parameters():
             param.requires_grad = False
-        print("Все слои сети заморожены.")
+        print("All layers freezed")
 
 
     def add_external_features(
@@ -64,11 +66,13 @@ class BaseAggregation(ABC, nn.Module):
         freezing=True,
         alpha=0.5,
         agg_type="mean",
+        external_only=False,
         additional_config=None
     ):
 
         self.ext_flag = True
         self.freezing = freezing
+        self.external_only = external_only
         if self.freezing:
             self.freeze()
 
@@ -154,8 +158,10 @@ class BaseAggregation(ABC, nn.Module):
         return ext_context, ext_times
     
     def aggregate_external_embedding(self, internal_emb, external_context, ext_times, timestamps):
+        
+        timestamps = timestamps.to(ext_times.device)
+        
         bs, seq_len, n_ext_users, emb_size = external_context.shape 
-
 
         if self.agg_type == "mean":
             agg_embeddings = torch.mean(external_context, dim=2)
@@ -188,7 +194,7 @@ class BaseAggregation(ABC, nn.Module):
             dot_prod = external_context_prep @ internal_emb.unsqueeze(-2).transpose(-2, -1)
 
             if "attention_hawkes" in self.agg_type:
-                times = torch.Tensor((timestamps - ext_times) * self.exp_param).to(internal_emb.device)
+                times = torch.Tensor((timestamps.unsqueeze(-1) - ext_times) * self.exp_param).to(internal_emb.device)
                 times = times.unsqueeze(-1)
                 time_part = torch.exp(times)
                 dot_prod = dot_prod * time_part
@@ -198,7 +204,7 @@ class BaseAggregation(ABC, nn.Module):
 
         elif self.agg_type == "exp_hawkes":
             time_diff = timestamps.unsqueeze(-1) - ext_times
-            exp_time_diff = torch.exp(time_diff * self.exp_param)
+            exp_time_diff = torch.exp(time_diff * self.exp_param).to(timestamps.device)
             emb_time_norm = external_context * exp_time_diff.unsqueeze(-1)
             agg_embeddings = torch.mean(emb_time_norm, dim=2)
 
@@ -209,8 +215,13 @@ class BaseAggregation(ABC, nn.Module):
                 raise ValueError("Hawkes NN wasn't initialized!")
             
             external_context = torch.Tensor(external_context).to(internal_emb.device)
-
-            concated = torch.cat((external_context, internal_emb.unsqueeze(2).tile((1, 1, external_context.shape[2], 1))), axis=-1)
+            ext_times = torch.Tensor(ext_times).to(internal_emb.device)
+            timestamps = torch.Tensor(timestamps).to(internal_emb.device)
+            
+            internal_reshaped = internal_emb.unsqueeze(2).tile((1, 1, external_context.shape[2], 1))
+            int_seq_len = internal_reshaped.shape[1]
+            
+            concated = torch.cat((external_context[:, -int_seq_len:], internal_reshaped), axis=-1)
             emb_part = self.hawkes_nn(concated)
 
             times = torch.Tensor((timestamps.unsqueeze(-1) - ext_times) * self.exp_param).to(internal_emb.device)
@@ -234,33 +245,37 @@ class BaseAggregation(ABC, nn.Module):
 
     def external_forward(self, internal_emb, timestamps):
         external_context, ext_times = self.get_external_embeddings(timestamps)
-        external_context, ext_times = external_context.to(internal_emb.device), ext_times.to(internal_emb.device)
-        timestamps = timestamps.to(internal_emb.device)
         external_emb = self.aggregate_external_embedding(internal_emb, external_context, ext_times, timestamps)
 
+        if self.external_only:
+            internal_output = self.predict_scores(internal_emb)
+            ext_output = self.predict_scores(external_emb.to(internal_output.device))
+            return ext_output
+
         if self.head_method == "replace" and self.final=='head':
-            extended_data = torch.cat([internal_emb, external_emb], dim=2)
+            extended_data = torch.cat([internal_emb, external_emb.to(internal_output.device)], dim=2)
             output = self.ext_head(extended_data)
 
         elif self.head_method == "over" and self.final=='head':
             internal_output = self.predict_scores(internal_emb)
             ext_output = self.ext_head(external_emb)
-            extended_data = torch.cat([internal_output, ext_output], dim=2)
+            extended_data = torch.cat([internal_output, ext_output.to(internal_output.device)], dim=2)
             output = self.over_head(extended_data)
 
         elif self.head_method == "adding" and self.final=='head':
             internal_output = self.predict_scores(internal_emb)
-            ext_output = self.ext_head(external_emb)
-            output = self.alpha * ext_output + (1 - self.alpha) * internal_output
+            ext_output = self.ext_head(external_emb.to(internal_output.device))
+            output = self.alpha * ext_output.to(internal_output.device) + (1 - self.alpha) * internal_output
+
 
         elif self.head_method == "over" and self.final=='items':
             internal_output = self.predict_scores(internal_emb)
-            ext_output = self.predict_scores(external_emb)
+            ext_output = self.predict_scores(external_emb.to(internal_output.device))
             extended_data = torch.cat([internal_output, ext_output], dim=2)
             output = self.over_head(extended_data)
 
         elif self.head_method == "adding" and self.final=='items':
             internal_output = self.predict_scores(internal_emb)
-            ext_output = self.predict_scores(external_emb)
+            ext_output = self.predict_scores(external_emb.to(internal_output.device))
             output = self.alpha * ext_output + (1 - self.alpha) * internal_output
         return output

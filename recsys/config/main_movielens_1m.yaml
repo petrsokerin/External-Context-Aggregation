@@ -1,0 +1,87 @@
+hydra:
+  mode: MULTIRUN
+  sweeper:
+    params:
+      ++agg_method: exp_hawkes,attention_hawkes,exp_learnable_hawkes
+      ++freeze: True,False
+      ++seed: 0,1,2
+      # ++agg_method: learnable_attention,kernel_attention
+      #++agg_method: mean,max,attention,exp_hawkes,attention_hawkes,learnable_attention,kernel_attention,exp_learnable_hawkes
+      # ++seed: 1,2
+      # ++freeze: True,False
+      # ++alpha: 0.0001,0.001,0.01,0.05,0.1,0.3,0.5,0.6
+      
+
+defaults:
+  - dataset: movielens_1m
+
+seed: 2
+device: cuda:3
+exp_name: 'item_not_error'
+save_mode: 'prod'
+
+batch_size: 32
+val_batch_size: 256
+max_len: 200
+
+run_pretrain: False
+final: items
+n_pretrain_epochs: 150
+lr_pretrain: 0.001
+checkpoint_path: checkpoints/${dataset.dataset_name}
+embedding_size: 64
+num_heads: 2
+num_blocks: 2
+dropout_rate: 0.1 
+validate_every: 3
+
+run_aggregation: True
+external_only: False
+agg_method: kernel_attention
+future_time: False
+head_method: adding
+preload_checkpoint: item_not_error|model=sasrec_seed=${seed}_final=items 
+freeze: False
+alpha: 0.1
+n_exttrain_epochs: 50
+lr_exttrain: 0.001
+n_ext_users: 100
+
+aggregations:
+  mean:
+    learnable: False
+    additional_config:
+  max:
+    learnable: False
+    additional_config:
+  attention:
+    learnable: False
+    additional_config: 
+  attention_hawkes:
+      learnable: False
+      additional_config:
+          exp_param: 0.0000001 
+  exp_hawkes: 
+      learnable: False
+      additional_config:
+          exp_param: 0.0000001
+  learnable_attention:
+    learnable: True
+    additional_config: 
+  symmetrical_attention:
+      learnable: True
+      additional_config:
+          hidden_size: 100
+  kernel_attention:
+      learnable: True
+      additional_config:
+          hidden_sizes: 
+              - 100
+              - 100
+  exp_learnable_hawkes:
+      learnable: True
+      additional_config:
+          exp_param: 0.0000001
+          hidden_sizes: 
+              - 100
+              - 100

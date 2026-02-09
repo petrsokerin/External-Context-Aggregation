@@ -21,7 +21,7 @@ def calculate_ndcg_loss(model, dataloader, criterion, device, k=10):
             targets = targets - 1
             
             train_pad_mask, label_pad_mask = train_pad_mask.to(device), label_pad_mask.to(device)
-            outputs = model(input_seqs, train_pad_mask, input_times)
+            outputs = model(input_seqs, train_pad_mask, input_times, val_flag=True)
 
             last_outputs = outputs[:, -1, :]
 
@@ -47,9 +47,10 @@ def calculate_ndcg_loss(model, dataloader, criterion, device, k=10):
                     sub_ndcg = ndcg_score(sub_relevance, sub_predictions, k=k)
                     ndcg_scores.append(sub_ndcg)
 
+    # return mean NDCG and loss
     return np.mean(ndcg_scores), round(total_loss/len(dataloader), 4)
 
-
+# train SASRec
 def train_sasrec(
     model,
     train_loader,
@@ -67,6 +68,7 @@ def train_sasrec(
     epochs=10,
     val_every=1,
 ):
+    print(learnable)
     model.to(device)
     best_ndcg = 0
     all_metrics_df = pd.DataFrame()
@@ -75,6 +77,7 @@ def train_sasrec(
     if not learnable and model.head_method == 'adding' and model.final == 'items' and model.freezing:
         train_loss, epoch = 100000, 0
 
+        # validation
         val_ndcg, val_loss = calculate_ndcg_loss(model, val_loader, criterion, device)
 
         metrics = [mode, epoch, train_loss, val_loss, val_ndcg]
@@ -121,6 +124,8 @@ def train_sasrec(
             
             train_loss = round(total_loss/len(train_loader), 4)
 
+            # validation
+
             if (epoch + 1) % val_every == 0:
                 print(epoch)
                 val_ndcg, val_loss = calculate_ndcg_loss(model, val_loader, criterion, device)
@@ -134,6 +139,7 @@ def train_sasrec(
                 )
                 all_metrics_df = pd.concat([all_metrics_df, metrics_df], ignore_index=True)
 
+                # Save the best model
                 if save_mode != 'test' and val_ndcg > best_ndcg:
                     best_ndcg = val_ndcg
                     

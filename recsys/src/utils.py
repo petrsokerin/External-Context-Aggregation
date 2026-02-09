@@ -28,10 +28,8 @@ def save_config(path: str, config_path: str, config_name: str, config_save_name:
     date = now.strftime("%Y-%m-%d")
     time = now.strftime("%H:%M:%S")
 
-    # Создаем словарь с метаданными
     metadata = {"date": date, "time": time}
 
-    # Создаем файл metadata.yaml в указанной директории
     metadata_path = os.path.join(path, "metadata.yaml")
     with open(metadata_path, "w") as f:
         yaml.dump(metadata, f)
