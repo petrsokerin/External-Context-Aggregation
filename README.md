@@ -6,9 +6,9 @@ However, such models for event sequences usually process each sequence in isolat
 This limitation is particularly problematic in domains with fast-evolving conditions, like finance and e-commerce, or when certain sequences lack recent events.
 
 We develop a method that aggregates information from multiple user representations, augmenting a specific user for a scenario of multiple co-occurring event sequences, achieving better quality than processing each sequence independently.
-Our study considers diverse aggregation approaches, ranging from simple pooling techniques to Leanable attention aggregation, that can highlight more complex information flow from other users.
+Our study considers diverse aggregation approaches, ranging from simple pooling techniques to Learnable attention aggregation, that can highlight more complex information flow among other users.
 The proposed methods operate on top of an existing encoder and support its efficient fine-tuning. 
-Across seven diverse event sequence datasets (finance, e-commerce, education, etc.) and downstream tasks, Leanable attention improves metric scores, both with and without fine-tuning, while mean pooling yields a smaller but still significant gain. 
+Across nine diverse event sequence datasets (finance, e-commerce, entertainment, etc.) and downstream tasks, Learnable attention improves metric scores, both with and without fine-tuning, while mean pooling yields a smaller but still significant gain. 
 
 ## Data
 Open transactional datasets are available [online](https://drive.google.com/drive/folders/1VFGL6ZOtnP7ErPyVlmQv62NJTXUs8ekY?usp=sharing). Folder `raw/` contains the datasets in their initial formats, and the final .parquet files we use are stored in the `preprocessed/` folder. To reproduce the experiments, download the `preprocessed/` folder and put it into the `data/` directory.
@@ -38,7 +38,7 @@ foo@bar:~/transactions_gen_models$ python validating_pooling.py
 
 ## Configs structure
 We use a hydra-based experiment configuration structure. To assemble the set-up you need, you can easily adjust the `config/master.yaml`.
-* `- preprocessing:` choose the dataset and the preprocessing you need from the `config/preprocessing/` directory. Note that TPP models (COTIC, NHP, and A-NHP) require time normalization and, thus, have their own configs, `tpp_*_nodup.yaml`, while all the other models use configs `*.yaml`.
+* `- preprocessing:` choose the dataset and the preprocessing you need from the `config/preprocessing/` directory. 
 * `- backbone:` choose the backbone representation learning model from the `config/backbone/` directory. In the paper, we experiment with only CoLES but you can try also the following models: AE, AR, MLM, TS2Vec, COTIC, NHP, and A-NHP. However, one could add custom models and the corresponding configuration files to the pipeline.
 * `- validation:` specify list of validation procedures for the model. By default, we use `['global_validation', 'event_type']` for the Churn, Default anf HSBC datasets. The parameters of the validation models are specified in the `config/validation/` folder.
 * `- logger:` select wandb, comet, tensorboard, or any other logger you prefer.
