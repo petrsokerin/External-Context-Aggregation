@@ -1,0 +1,7 @@
+dataset_name: beauty
+
+data_path: data/beauty
+
+mark_thr: 3.5
+filter_items: 5
+filter_users: 5

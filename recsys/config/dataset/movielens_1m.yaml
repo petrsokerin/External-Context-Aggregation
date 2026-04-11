@@ -1,0 +1,7 @@
+dataset_name: movielens_1m
+
+data_path: data/movielens_1m
+
+mark_thr: 3.5
+filter_items: 5
+filter_users: 5

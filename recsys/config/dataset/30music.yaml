@@ -1,0 +1,6 @@
+dataset_name: 30music
+
+data_path: data/30music
+
+filter_items: 5
+filter_users: 5

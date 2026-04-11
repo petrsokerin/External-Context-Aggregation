@@ -1,0 +1,6 @@
+dataset_name: beer_advocate
+
+data_path: data/beer_advocate
+
+filter_items: 5
+filter_users: 5
